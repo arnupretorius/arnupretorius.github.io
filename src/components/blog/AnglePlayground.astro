@@ -28,12 +28,15 @@ const presets = [
   <div class="misses">
     <canvas class="pixelated bars" width="110" height="24" aria-hidden="true"></canvas>
     <p class="label label--case" data-records></p>
+    <p class="label label--case family" data-family aria-live="polite"></p>
   </div>
   <figcaption>
     Top: about a thousand seeds, each placed at the chosen angle from the last.
     Bottom: one bar for each number of seeds <i>q</i> from 1 to 55, showing how far
     the pattern is from repeating after <i>q</i> seeds. Short bars mean near-repeats;
-    gold marks each new record.
+    gold marks each new record. Pick a record, or any bar, to colour seeds 0, <i>q</i>,
+    2<i>q</i>, … green: at a near-repeat they line up into a single arm; elsewhere they
+    scatter.
   </figcaption>
 </figure>
 
@@ -55,6 +58,12 @@ const presets = [
     [90, 'a quarter turn'],
   ];
 
+  /** A #rrggbb colour at the given opacity. */
+  const fade = (hex: string, a: number) => {
+    const n = parseInt(hex.replace('#', ''), 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+  };
+
   /** Distance of q·(angle/360) from the nearest whole number of turns, in [0, 0.5]. */
   const miss = (angle: number, q: number) => {
     const x = (q * angle) / 360;
@@ -63,7 +72,10 @@ const presets = [
 
   for (const fig of document.querySelectorAll<HTMLElement>('.playground')) {
     const sf = fig.querySelector<HTMLCanvasElement>('canvas.sf')!.getContext('2d')!;
-    const bars = fig.querySelector<HTMLCanvasElement>('canvas.bars')!.getContext('2d')!;
+    const barsEl = fig.querySelector<HTMLCanvasElement>('canvas.bars')!;
+    const bars = barsEl.getContext('2d')!;
+    const sfEl = fig.querySelector<HTMLCanvasElement>('canvas.sf')!;
+    const family = fig.querySelector('[data-family]')!;
     const slider = fig.querySelector<HTMLInputElement>('input[type=range]')!;
     const out = fig.querySelector('[data-out]')!;
     const note = fig.querySelector('[data-note]')!;
@@ -72,33 +84,80 @@ const presets = [
     const total = seedCount(N, C);
     let angle = GOLDEN;
     let stop = () => {};
+    let shown = total;          // seeds drawn so far (the growth animation lowers it)
+    let recs: number[] = [];    // q values that set a new record near-repeat
+    let exact = 0;              // first q that repeats exactly, if any
+    let chosen = 0;             // the q whose seeds are coloured green
+    let hover = 0;              // a bar under the mouse, previewed until it leaves
+    let qButtons: HTMLButtonElement[] = [];
+    const current = () => hover || chosen;
 
-    const drawFlower = (upto = total) => {
+    const drawFlower = (upto = shown) => {
+      shown = upto;
       const col = palette();
-      drawSunflower(sf, N, { angle, c: C, upto, color: () => col.gold });
+      const q = current();
+      const rest = fade(col.gold, 0.5); // the other seeds step back so the chosen ones stand out
+      drawSunflower(sf, N, { angle, c: C, upto, color: (k) => (k % q === 0 ? col.moss : rest) });
+    };
+
+    const analyse = () => {
+      let best = Infinity;
+      recs = [];
+      exact = 0;
+      for (let q = 1; q <= Q; q++) {
+        const m = miss(angle, q);
+        if (m < best - 1e-12) { best = m; recs.push(q); }
+        if (!exact && m < 1e-6) exact = q;
+      }
     };
 
     const drawBars = () => {
       const col = palette();
+      const q0 = current();
       bars.clearRect(0, 0, 110, 24);
-      let best = Infinity;
-      const recs: number[] = [];
-      let exact = 0;
       for (let q = 1; q <= Q; q++) {
         const m = miss(angle, q);
-        const record = m < best - 1e-12;
-        if (record) { best = m; recs.push(q); }
-        if (!exact && m < 1e-6) exact = q;
+        const record = recs.includes(q);
         const h = Math.round((m / 0.5) * 22);
         const x = (q - 1) * 2;
-        bars.fillStyle = record ? col.gold : col.faint;
+        bars.fillStyle = q === q0 ? col.moss : record ? col.gold : col.faint;
         bars.fillRect(x, 23 - h, 1, h + 1);
-        if (record) bars.fillRect(x, 23, 1, 1);
+        if (record || q === q0) bars.fillRect(x, 23, 1, 1);
       }
-      records.textContent = exact
-        ? `exact repeat after ${exact} seeds, so ${exact} straight spoke${exact > 1 ? 's' : ''}`
-        : `record near-repeats after ${recs.join(' · ')} seeds`;
     };
+
+    // the record numbers double as buttons that pick which seeds to colour
+    const renderRecords = () => {
+      const btn = (n: number) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'q';
+        b.textContent = String(n);
+        b.dataset.q = String(n);
+        b.addEventListener('click', () => choose(n));
+        return b;
+      };
+      records.replaceChildren();
+      if (exact) {
+        records.append('exact repeat after ', btn(exact), ` seeds, so ${exact} straight spoke${exact > 1 ? 's' : ''}`);
+      } else {
+        records.append('record near-repeats after ');
+        recs.forEach((n, i) => records.append(...(i ? [' · ', btn(n)] : [btn(n)])));
+        records.append(' seeds');
+      }
+      qButtons = [...records.querySelectorAll<HTMLButtonElement>('button.q')];
+    };
+
+    const showChoice = () => {
+      const q = current();
+      qButtons.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.q) === q)));
+      family.textContent = `green: seeds 0, ${q}, ${2 * q}, ${3 * q} …`;
+      sfEl.setAttribute('aria-label', `Sunflower pattern for the chosen angle, with seeds 0, ${q}, ${2 * q} and so on in green`);
+      drawFlower();
+      drawBars();
+    };
+
+    const choose = (q: number) => { chosen = q; hover = 0; showChoice(); };
 
     const set = (a: number, from: 'slider' | 'chip' = 'chip') => {
       angle = a;
@@ -108,9 +167,26 @@ const presets = [
       note.textContent = hit ? hit[1] : '\u00a0';
       chips.forEach((c) => c.setAttribute('aria-pressed', String(Math.abs(Number(c.dataset.angle) - a) < 0.006)));
       stop();
-      drawFlower();
-      drawBars();
+      analyse();
+      chosen = exact || recs[recs.length - 1];
+      hover = 0;
+      renderRecords();
+      shown = total;
+      showChoice();
     };
+
+    const qAt = (e: MouseEvent) => {
+      const r = barsEl.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width) * 110;
+      return Math.min(Q, Math.max(1, Math.floor(x / 2) + 1));
+    };
+    barsEl.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const q = qAt(e);
+      if (q !== hover) { hover = q; showChoice(); }
+    });
+    barsEl.addEventListener('pointerleave', () => { if (hover) { hover = 0; showChoice(); } });
+    barsEl.addEventListener('click', (e) => choose(qAt(e)));
 
     slider.addEventListener('input', () => set(Number(slider.value), 'slider'));
     chips.forEach((c) => c.addEventListener('click', () => {

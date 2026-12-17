@@ -510,6 +510,15 @@ main { padding-block: 4rem 1rem; }
 .misses { margin-top: 1.6rem; }
 .misses canvas { width: 440px; height: 96px; }
 .misses .label { margin: 0.6rem 0 0; }
+.misses canvas.bars { cursor: pointer; }
+.misses .family { margin-top: 0.2rem; color: var(--moss); }
+.misses .q {
+  font: inherit; letter-spacing: inherit; color: var(--gold);
+  background: none; border: 0; padding: 0 0.15em; cursor: pointer;
+  text-decoration: underline dotted; text-underline-offset: 0.3em;
+}
+.misses .q:hover { color: var(--fg); }
+.misses .q[aria-pressed='true'] { color: var(--moss); text-decoration-style: solid; }
 
 .widget input[type='range'] {
   -webkit-appearance: none;
