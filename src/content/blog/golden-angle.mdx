@@ -1,6 +1,6 @@
 ---
 title: "137.5°: the angle that builds a sunflower"
-description: "One rule, one stubborn number and no blueprint: how sunflowers pack their seeds, why Fibonacci numbers appear, and why the plant never has to know."
+description: "One rule, one stubborn number and no blueprint: how sunflowers pack their seeds, why Fibonacci numbers appear, and where the rule came from."
 date: 2026-12-17
 tags: [maths, nature, emergence]
 series: { id: search, part: 1 }
@@ -9,12 +9,11 @@ imageAlt: "137.5°, the angle that builds a sunflower, next to a pixel-art sunfl
 ---
 
 import AnglePlayground from '../../components/blog/AnglePlayground.astro';
-import GrowthSim from '../../components/blog/GrowthSim.astro';
 import SpacePath from '../../components/blog/SpacePath.astro';
 
 On the front page of this site there is a small golden eye made of dots. Click it, and it falls apart: first into lopsided spirals with gaps between them, then into a star of straight spokes. Nothing in the drawing changes except one number, the angle between each dot and the next. At 137.5° you get the eye. Move half a degree in either direction and the eye is gone.
 
-A sunflower draws the same picture, seed by seed, using the same number. This post is about that number: the rule that uses it, why it beats every other angle, and the part I find most remarkable of all, which is that the sunflower never needs to know any of it.
+A sunflower draws the same picture, seed by seed, using the same number. This post is about that number: the rule that uses it, why it beats every other angle, and where the rule itself came from.
 
 ## What is the rule?
 
@@ -85,24 +84,6 @@ The golden angle is the point this zigzag homes in on but never lands on. That i
   The zigzag as a path. Each step is the next Fibonacci fraction of a turn and makes more spokes than the last, homing in on the golden angle, which makes none.
 </SpacePath>
 
-## How does a sunflower know the golden angle?
-
-It doesn't have to.
-
-A sunflower can't do continued fractions. It has no protractor and no memory of seed number 4,000. Every leaf, petal and seed starts life as a tiny bump on the growing tip of the shoot, a dome of dividing cells called the *meristem*. Botanists call these bumps *primordia*, and the plant's only job is to decide where the next one goes.
-
-In 1868 the botanist Wilhelm Hofmeister noticed that each new primordium appears in the biggest available gap, as far as possible from its most recent neighbours. Then the tip keeps growing, and older primordia are carried outward to make room.
-
-In 1992 two French physicists, Stéphane Douady and Yves Couder, built that rule out of oil and magnets.[^dc] They let drops of a magnetic fluid fall, one at a time and at a steady rhythm, onto the centre of a dish of oil inside a magnetic field. The drops repelled one another and drifted slowly outward, and each new drop simply settled wherever the push from its predecessors was weakest. When the drops came slowly, each landed opposite the last, alternating like the leaves on a stalk of grass. When they came faster, the drops fell into spirals, and the angle between successive drops headed for 137.5°.
-
-Below is a simple version of their experiment, running in your browser. Keep an eye on the plot of the angle as the buds appear.
-
-<GrowthSim />
-
-Nothing in that simulation mentions the golden angle, the Fibonacci numbers or the golden ratio. It knows only one thing: put the new bud where the others crowd it least. The golden angle falls out on its own.
-
-In a real plant, the crowding is chemical. Young primordia hoard a growth hormone called auxin and drain it from the tissue around them, so the next primordium can only form where auxin has had time to build up again, which is as far as possible from its recent neighbours.[^auxin] That is Hofmeister's rule, written in chemistry.
-
 ## Where did the rule come from?
 
 Nobody designed this rule. Like everything else about the sunflower, it was found by evolution, long before the first sunflower; versions of it shape pine cones, ferns and mosses too. And evolution can't see ahead any better than the plant can. It has no picture of a good seed head and no idea what an angle is. It makes small, random changes to the way living things grow, and keeps whichever versions leave more offspring.
@@ -113,8 +94,6 @@ That is search: trying possibilities, judging them and keeping what works. Which
 
 [^hurwitz]: A. Hurwitz (1891), "Ueber die angenäherte Darstellung der Irrationalzahlen durch rationale Brüche", *Mathematische Annalen* 39, 279–284. Strictly speaking, the golden ratio shares the title with every number whose continued fraction ends in an unbroken tail of ones.
 
-[^dc]: S. Douady and Y. Couder (1992), "Phyllotaxis as a physical self-organized growth process", *Physical Review Letters* 68, 2098–2101.
 
-[^auxin]: D. Reinhardt et al. (2003), "Regulation of phyllotaxis by polar auxin transport", *Nature* 426, 255–260.
 
 
