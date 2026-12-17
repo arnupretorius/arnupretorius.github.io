@@ -1,0 +1,22 @@
+---
+import FibMark from './FibMark.astro';
+import { NAV } from '../lib/site';
+
+const path = Astro.url.pathname.replace(/\/?$/, '/');
+---
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Arnu Pretorius, home">
+      <FibMark u={2} />
+      <span>arnu pretorius</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <ul>
+        {NAV.map(({ href, label }) => {
+          const current = path === href ? 'page' : path.startsWith(href) ? 'true' : undefined;
+          return <li><a href={href} aria-current={current}>{label}</a></li>;
+        })}
+      </ul>
+    </nav>
+  </div>
+</header>

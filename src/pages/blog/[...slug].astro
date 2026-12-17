@@ -1,0 +1,117 @@
+---
+import 'katex/dist/katex.min.css';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PixelArt from '../../components/PixelArt.astro';
+import SeriesNav from '../../components/SeriesNav.astro';
+import { SERIES, seriesParts } from '../../lib/series';
+import { getPosts, formatDate, readingTime, type Post } from '../../lib/posts';
+import { SITE } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post, i) => ({
+    params: { slug: post.id },
+    props: { post, posts, newer: posts[i - 1], older: posts[i + 1] },
+  }));
+}
+
+interface Props { post: Post; posts: Post[]; newer?: Post; older?: Post }
+const { post, posts, newer, older } = Astro.props;
+const series = post.data.series;
+const nextPart = series ? seriesParts(posts, series.id)[series.part] : undefined;
+const hasMoreParts = series ? series.part < (SERIES[series.id]?.total ?? 0) : false;
+const { Content } = await render(post);
+const minutes = readingTime(post.body ?? '');
+const url = new URL(`/blog/${post.id}/`, Astro.site).href;
+
+// share links (plain links, no trackers)
+const enc = encodeURIComponent;
+const share = [
+  { label: 'bluesky', href: `https://bsky.app/intent/compose?text=${enc(`${post.data.title} ${url}`)}` },
+  { label: 'x', href: `https://x.com/intent/post?text=${enc(post.data.title)}&url=${enc(url)}` },
+  { label: 'linkedin', href: `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}` },
+  { label: 'hacker news', href: `https://news.ycombinator.com/submitlink?u=${enc(url)}&t=${enc(post.data.title)}` },
+];
+
+// structured data so search engines understand this is an article
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.data.title,
+  description: post.data.description,
+  datePublished: post.data.date.toISOString(),
+  dateModified: (post.data.updated ?? post.data.date).toISOString(),
+  author: { '@type': 'Person', name: SITE.author, url: Astro.site?.href },
+  mainEntityOfPage: url,
+  keywords: post.data.tags.join(', '),
+};
+
+// a small bifurcating tree to close each post
+const tree = [
+  '#.#.....#.#',
+  '.#.......#.',
+  '.#.......#.',
+  '..#.....#..',
+  '...#...#...',
+  '....#.#....',
+  '.....#.....',
+  '.....#.....',
+  '.....#.....',
+];
+---
+<Base title={post.data.title} description={post.data.description} type="article" image={post.data.image} imageAlt={post.data.imageAlt}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <article>
+    <header class="post-head">
+      <p class="label">
+        <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>{' '}
+        · {minutes} min read
+        {post.data.draft && <> · <span style="color:var(--gold)">draft</span></>}
+      </p>
+      <h1>{post.data.title}</h1>
+      <p class="dek">{post.data.description}</p>
+    </header>
+
+    {series && <SeriesNav post={post} posts={posts} />}
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    <div class="endmark"><PixelArt rows={tree} /></div>
+
+    {series && hasMoreParts && (
+      <p class="next-part label">
+        {nextPart
+          ? <a href={`/blog/${nextPart.id}/`}>next in the series: {nextPart.data.title} →</a>
+          : <span>part {series.part + 1} of this series is coming soon · <a href="/rss.xml">follow via rss</a></span>}
+      </p>
+    )}
+
+    <p class="share label" aria-label="Share this post">
+      <span>share:</span>
+      <button type="button" data-copy={url}>copy link</button>
+      {share.map((s) => <a href={s.href} target="_blank" rel="noopener">{s.label}</a>)}
+    </p>
+  </article>
+
+  <nav class="post-foot label" aria-label="More posts">
+    {older ? <a href={`/blog/${older.id}/`}>← {older.data.title}</a> : <a href="/blog/">← all posts</a>}
+    {newer && <a href={`/blog/${newer.id}/`}>{newer.data.title} →</a>}
+  </nav>
+</Base>
+
+<script>
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    b.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(b.dataset.copy!);
+        b.textContent = 'copied ✓';
+      } catch {
+        b.textContent = b.dataset.copy!;
+      }
+      setTimeout(() => (b.textContent = 'copy link'), 2000);
+    });
+  }
+</script>

@@ -1,0 +1,41 @@
+---
+// The logistic map x → r·x·(1 − x), swept from calm (r = 2.8) into chaos
+// (r = 4): each column is one r, each lit pixel a value x settles on.
+// Drawn in the browser at 4 screen pixels per canvas pixel.
+interface Props { class?: string }
+const { class: cls } = Astro.props;
+---
+<canvas class:list={['bif', 'pixelated', cls]} aria-hidden="true"></canvas>
+
+<script>
+  const PX = 4;
+  const R0 = 2.8;
+  const R1 = 4.0;
+
+  function render(canvas: HTMLCanvasElement) {
+    const w = Math.max(1, Math.floor(canvas.clientWidth / PX));
+    const h = Math.max(1, Math.floor(canvas.clientHeight / PX));
+    canvas.width = w;
+    canvas.height = h;
+    canvas.style.width = `${w * PX}px`;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = getComputedStyle(canvas).color;
+    for (let col = 0; col < w; col++) {
+      const r = R0 + ((R1 - R0) * col) / Math.max(1, w - 1);
+      let x = 0.5;
+      for (let i = 0; i < 300; i++) x = r * x * (1 - x);
+      for (let i = 0; i < 12; i++) {
+        x = r * x * (1 - x);
+        ctx.fillRect(col, Math.round((1 - x) * (h - 1)), 1, 1);
+      }
+    }
+  }
+
+  const canvases = [...document.querySelectorAll<HTMLCanvasElement>('canvas.bif')];
+  const drawAll = () => canvases.forEach((c) => { c.style.width = ''; render(c); });
+  drawAll();
+
+  let timer = 0;
+  addEventListener('resize', () => { clearTimeout(timer); timer = window.setTimeout(drawAll, 150); });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawAll);
+</script>

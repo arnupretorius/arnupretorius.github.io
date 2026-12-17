@@ -1,0 +1,20 @@
+---
+// Draws ASCII pixel art ('#' = on) as a crisp SVG in the current text colour.
+import { fromRows, toPath } from '../lib/pixel';
+
+interface Props { rows: string[]; class?: string; label?: string }
+const { rows, class: cls, label } = Astro.props;
+const art = fromRows(rows);
+---
+<svg
+  class={cls}
+  viewBox={`0 0 ${art.w} ${art.h}`}
+  shape-rendering="crispEdges"
+  fill="currentColor"
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+  focusable="false"
+>
+  <path d={toPath(art.pixels)} />
+</svg>

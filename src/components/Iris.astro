@@ -1,0 +1,114 @@
+---
+// A sunflower head drawn as an 8-bit iris. Seed k sits at radius c·√k and
+// angle k·θ (Vogel, 1979). With θ = the golden angle the seeds pack evenly
+// and the Fibonacci spirals appear; clicking tries some less lucky angles.
+---
+<figure class="iris">
+  <button class="iris-btn" type="button" title="Try another divergence angle">
+    <canvas class="pixelated" width="73" height="73" aria-hidden="true"></canvas>
+    <span class="sr-only">Change the divergence angle of the sunflower pattern</span>
+  </button>
+  <figcaption class="label" aria-live="polite">
+    θ = <span data-angle>137.508°</span> <span class="iris-name" data-name>golden angle</span>
+  </figcaption>
+</figure>
+
+<style>
+  .iris { margin: 0; display: grid; justify-items: center; gap: 0.5rem; }
+  .iris-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    line-height: 0;
+  }
+  canvas { width: 365px; height: 365px; }
+  .iris-name { color: var(--muted); opacity: 0.55; transition: opacity 0.15s; }
+  .iris-btn:hover + .label .iris-name,
+  .iris-btn:focus-visible + .label .iris-name { opacity: 1; }
+  @media (max-width: 48rem) {
+    .iris { justify-items: start; }
+    canvas { width: 219px; height: 219px; }
+  }
+</style>
+
+<script>
+  const N = 73;            // canvas pixels per side
+  const MID = (N - 1) / 2;
+  const R = MID - 0.5;     // outer radius of the head
+  const C = 1.3;           // seed spacing
+  const PUPIL = 7.5;       // no seeds inside this radius
+  const ANGLES: [number, string][] = [
+    [137.50776, 'golden angle'],
+    [137.0, 'half a degree off'],
+    [135.0, '3/8 of a turn'],
+    [144.0, '2/5 of a turn'],
+  ];
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function palette() {
+    const css = getComputedStyle(document.documentElement);
+    const v = (name: string) => css.getPropertyValue(name).trim();
+    return { gold: v('--gold'), moss: v('--moss'), fg: v('--fg') };
+  }
+
+  for (const fig of document.querySelectorAll<HTMLElement>('.iris')) {
+    const btn = fig.querySelector('button')!;
+    const canvas = fig.querySelector('canvas')!;
+    const ctx = canvas.getContext('2d')!;
+    const angleEl = fig.querySelector('[data-angle]')!;
+    const nameEl = fig.querySelector('[data-name]')!;
+    let which = 0;
+    let frame = 0;
+
+    const total = Math.floor((R / C) ** 2);
+
+    function draw(angle: number, upto: number) {
+      const col = palette();
+      ctx.clearRect(0, 0, N, N);
+      for (let k = 0; k <= upto; k++) {
+        const r = C * Math.sqrt(k);
+        if (r > R) break;
+        if (r < PUPIL) continue;
+        const t = (k * angle * Math.PI) / 180;
+        const x = Math.round(MID + r * Math.cos(t));
+        const y = Math.round(MID + r * Math.sin(t));
+        // inner iris in gold, outer ring in moss
+        ctx.fillStyle = r < R * 0.64 ? col.gold : col.moss;
+        ctx.fillRect(x, y, 1, 1);
+      }
+      // a glint in the pupil
+      ctx.fillStyle = col.fg;
+      ctx.fillRect(MID - 2, MID - 2, 2, 2);
+    }
+
+    function grow(angle: number, ms: number) {
+      cancelAnimationFrame(frame);
+      if (reduce.matches) return draw(angle, total);
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const p = Math.min(1, (now - t0) / ms);
+        const eased = 1 - (1 - p) ** 3;
+        draw(angle, Math.floor(eased * total));
+        if (p < 1) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+    }
+
+    btn.addEventListener('click', () => {
+      which = (which + 1) % ANGLES.length;
+      const [angle, name] = ANGLES[which];
+      angleEl.textContent = `${angle.toFixed(3)}°`;
+      nameEl.textContent = name;
+      grow(angle, 900);
+    });
+
+    // redraw when the visitor switches between light and dark
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () =>
+      draw(ANGLES[which][0], total),
+    );
+
+    grow(ANGLES[0][0], 1600);
+  }
+</script>

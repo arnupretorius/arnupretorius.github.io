@@ -1,0 +1,157 @@
+---
+title: "137.5°: the angle that builds a sunflower"
+description: "One rule, one stubborn number and no blueprint: how sunflowers pack their seeds, why Fibonacci numbers appear, and why the plant never has to know."
+date: 2026-12-17
+tags: [maths, nature, emergence]
+series: { id: search, part: 1 }
+image: ../../assets/blog/golden-angle-cover.png
+imageAlt: "137.5°, the angle that builds a sunflower, next to a pixel-art sunflower head"
+---
+
+import AnglePlayground from '../../components/blog/AnglePlayground.astro';
+import SpiralCounter from '../../components/blog/SpiralCounter.astro';
+import GrowthSim from '../../components/blog/GrowthSim.astro';
+import Timeline from '../../components/blog/Timeline.astro';
+import SpacePath from '../../components/blog/SpacePath.astro';
+
+On the front page of this site there is a small golden eye made of dots. Click it, and it falls apart: first into lopsided spirals with gaps between them, then into a star of straight spokes. Nothing in the drawing changes except one number, the angle between each dot and the next. At 137.5° you get the eye. Move half a degree in either direction and the eye is gone.
+
+A sunflower draws the same picture, seed by seed, using the same number. This post is about that number: the rule that uses it, why it beats every other angle, how people slowly pieced the story together over more than a thousand years, and the part I find most remarkable of all, which is that the sunflower never needs to know any of it.
+
+## What is the rule?
+
+The whole recipe fits in a sentence. Put down a seed, turn by a fixed angle, step a little further from the centre, put down the next seed, and repeat.
+
+The only subtle part is how far to step. If every seed is to get about the same amount of room, the area of the head has to grow in step with the number of seeds. Area grows with the square of the radius, so the radius should grow with the *square root* of the count. Seed number $k$ therefore sits at
+
+$$
+r_k = c\,\sqrt{k}, \qquad \theta_k = k \times \theta,
+$$
+
+where $c$ sets the spacing and $\theta$ is the turn between one seed and the next, which botanists call the *divergence angle*. That's all. The mathematician Helmut Vogel wrote this model down in 1979,[^vogel] and it is exactly what the eye on the front page runs.
+
+Everything interesting hides inside $\theta$. Try it:
+
+<AnglePlayground />
+
+## Why do most angles fail?
+
+Start with a tidy fraction. At two-fifths of a turn (144°), seed number 5 lands exactly where seed 0 was, only further out. So do seeds 10, 15 and 20. The seeds pile up into five straight spokes with empty wedges between them, which is a lot of wasted sunflower. Every fraction fails the same way: an angle of $p/q$ of a turn always gives $q$ spokes.
+
+So the angle has to be irrational, a number that can't be written as a fraction and therefore never exactly repeats. But that alone isn't enough. Take π. Its fractional part, 0.14159…, makes a perfectly irrational turn of about 51°, yet the π button in the playground produces a ragged seven-armed star. The reason is that, as far as this pattern is concerned, π is only barely irrational. The fraction 22/7 is so close to it that after seven seeds you are almost back where you started, so the seeds bunch into seven arms. Keep going and the next near-miss comes after 113 seeds, the same 113 as in π's famous approximation 355/113.
+
+The lesson is that what matters isn't *whether* an angle can be written as a fraction, but *how closely fractions can sneak up on it*. That is what the bars under the playground measure. Each bar shows how far the pattern is from repeating after $q$ seeds. A short bar is a near-repeat, and near-repeats are where spokes and gaps come from.
+
+## Which number is the most irrational?
+
+If some numbers are easier to approximate with fractions than others, there should be a number that is as hard to approximate as it gets. There is, and it is the golden ratio, $\varphi = (1+\sqrt{5})/2 \approx 1.618$.
+
+The easiest way to see why is through *continued fractions*, a way of writing any number as a whole number plus one over (a whole number plus one over (…)). The whole numbers along the way tell you how well fractions can approximate it: a large one means there is an unusually good fraction available at that point. π begins
+
+$$
+\pi = 3 + \cfrac{1}{7 + \cfrac{1}{15 + \cfrac{1}{1 + \cfrac{1}{292 + \cdots}}}}
+$$
+
+and that 292 is why 355/113 is so uncannily accurate. The golden ratio sits at the opposite extreme:
+
+$$
+\varphi = 1 + \cfrac{1}{1 + \cfrac{1}{1 + \cfrac{1}{1 + \cdots}}}
+$$
+
+It is ones all the way down, the smallest entries possible, so every fraction that tries to pin it down does so as slowly as it can. In 1891 Adolf Hurwitz turned this into a theorem: no number is harder to approximate with fractions than the golden ratio.[^hurwitz]
+
+The golden angle is simply this number expressed as a turn: $360^\circ / \varphi^2 \approx 137.508^\circ$.
+
+This is where the Fibonacci numbers come in. Cut the golden ratio's continued fraction short at each step and you get its best fraction approximations. Written as fractions of a turn, they are ratios of Fibonacci numbers (1, 1, 2, 3, 5, 8, 13, 21, 34, 55 …, each the sum of the two before it), and as angles they zigzag in on 137.508° from either side:
+
+| fraction of a turn | angle | spokes it would make |
+| --- | --- | --- |
+| 1/2 | 180° | 2 |
+| 1/3 | 120° | 3 |
+| 2/5 | 144° | 5 |
+| 3/8 | 135° | 8 |
+| 5/13 | 138.46° | 13 |
+| 8/21 | 137.14° | 21 |
+| 13/34 | 137.65° | 34 |
+| 21/55 | 137.45° | 55 |
+| … | 137.508° | never |
+
+The golden angle is the point this zigzag homes in on but never lands on. That is also why the gold bars in the playground fall at 1, 2, 3, 5, 8, 13, 21, 34 and 55: those are the moments the pattern comes closest to repeating, and it never quite does.
+
+<SpacePath
+  kind="sunflower"
+  space="angles"
+  steps={[1/2, 1/3, 2/5, 3/8, 5/13, 8/21, 13/34, 21/55, 34/89, 55/144].map((f) => 360 * f).concat(180 * (3 - Math.sqrt(5)))}
+  labels={['1/2', '1/3', '2/5', '3/8', '5/13', '8/21', '13/34', '21/55', '34/89', '55/144', 'golden']}
+>
+  The zigzag as a path. Each step is the next Fibonacci fraction of a turn and makes more spokes than the last, homing in on the golden angle, which makes none.
+</SpacePath>
+
+## Why can you count the spirals?
+
+Look closely at a real sunflower and your eye picks out curved arms, some winding clockwise and some anticlockwise. Count them and you will usually find a pair of neighbouring Fibonacci numbers, often 34 and 55, or 55 and 89 on a large head.
+
+Those arms are the near-misses made visible. Because 21 golden turns bring you almost, but not quite, back to where you started, seed $k$ and seed $k + 21$ end up close neighbours. So do seeds $k + 42$ and $k + 63$, and so on outward. Each of these families forms one gently curving arm, and there are 21 families, so there are 21 arms. The same goes for 34 and 55. Highlight one family and you can see its arm; pick a neighbouring number that isn't a Fibonacci number and the same family scatters across the head.
+
+<SpiralCounter />
+
+Notice that the arm for 34 winds the opposite way to the arms for 21 and 55. That is the zigzag from the table again: some Fibonacci fractions overshoot the golden angle and some undershoot it, so their arms lean in opposite directions. Which pair you notice depends on where you look. Near the centre the seeds are packed into small families; further out, larger families become the nearest neighbours, which is why big sunflowers show big Fibonacci pairs.
+
+## Who worked this out?
+
+No one, all at once. The story is a relay across more than a thousand years, in which the baton was usually picked up by someone who had no idea the race had already started.
+
+<Timeline
+  items={[
+    { when: 'c. 600–800', what: 'Indian scholars of poetic metre, including Virahāṅka, count the rhythms that can be built from short and long syllables and find the sequence 1, 2, 3, 5, 8, 13 …' },
+    { when: '1202', what: 'Leonardo of Pisa, later nicknamed Fibonacci, poses a puzzle about breeding rabbits in his <i>Liber Abaci</i>. The answer is the same sequence, which now bears his name.' },
+    { when: '1611', what: 'Johannes Kepler, in a New Year’s essay on snowflakes, suggests that the geometry shaping snow crystals also shapes plants and their five-fold flowers.' },
+    { when: '1754', what: 'The naturalist Charles Bonnet describes leaves arranged in spirals around their stems.' },
+    { when: '1830s', what: 'Karl Schimper and Alexander Braun notice that the spiral counts on pine cones and other plants are neighbouring Fibonacci numbers.' },
+    { when: '1837', what: 'The brothers Louis and Auguste Bravais show that the angle between successive leaves clusters around 137.5°.' },
+    { when: '1868', what: 'Wilhelm Hofmeister observes that each new leaf forms in the largest gap left by the older ones.' },
+    { when: '1950s', what: 'Alan Turing works on a chemical theory of leaf arrangement in the last years of his life.' },
+    { when: '1979', what: 'Helmut Vogel publishes the √<i>k</i> sunflower model used in this post.' },
+    { when: '1992', what: 'Stéphane Douady and Yves Couder grow Fibonacci spirals out of oil, magnets and falling drops.' },
+    { when: '2003', what: 'Biologists show that the plant hormone auxin enforces the spacing between new leaves.' },
+    { when: '2016', what: 'A citizen-science project publishes spiral counts from 657 sunflowers grown by volunteers; about one in five counts has no Fibonacci structure.' },
+  ]}
+/>
+
+## How does a sunflower know the golden angle?
+
+It doesn't, and that is the best part of the story.
+
+A sunflower can't do continued fractions. It has no protractor and no memory of seed number 4,000. Every leaf, petal and seed starts life as a tiny bump on the growing tip of the shoot, a dome of dividing cells called the *meristem*. Botanists call these bumps *primordia*, and the plant's only job is to decide where the next one goes.
+
+Hofmeister's observation in 1868 was that each new primordium appears in the biggest available gap, as far as possible from its most recent neighbours. Then the tip keeps growing, and older primordia are carried outward to make room.
+
+In 1992 two French physicists, Stéphane Douady and Yves Couder, built that rule out of oil and magnets.[^dc] They let drops of a magnetic fluid fall, one at a time and at a steady rhythm, onto the centre of a dish of oil inside a magnetic field. The drops repelled one another and drifted slowly outward, and each new drop simply settled wherever the push from its predecessors was weakest. When the drops came slowly, each landed opposite the last, alternating like the leaves on a stalk of grass. When they came faster, the drops fell into spirals, and the angle between successive drops headed for 137.5°.
+
+Below is a simple version of their experiment, running in your browser. Keep an eye on the plot of the angle as the buds appear.
+
+<GrowthSim />
+
+Nothing in that simulation mentions the golden angle, the Fibonacci numbers or the golden ratio. It knows only one thing: put the new bud where the others crowd it least. The golden angle falls out on its own.
+
+In a real plant, the crowding is chemical. Young primordia hoard a growth hormone called auxin and drain it from the tissue around them, so the next primordium can only form where auxin has had time to build up again, which is as far as possible from its recent neighbours.[^auxin] That is Hofmeister's rule, written in chemistry.
+
+## So what is actually interesting here?
+
+It isn't, I think, the golden ratio itself. The golden ratio has a reputation problem. It gets credited with the proportions of the Parthenon, the *Mona Lisa* and the supposedly perfect human face, and most of those claims fall apart when someone measures carefully.[^markowsky] The arrangement of leaves and seeds, which botanists call *phyllotaxis*, is one of the few places where it turns up for a reason you can actually state and test.
+
+Even here, nature is less tidy than the posters suggest. In 2012 volunteers in a citizen-science project named after Turing grew sunflowers and sent in photographs, and in 2016 researchers published the spiral counts from 657 of them. About one in five of the spiral counts had no Fibonacci structure at all, and some heads had no clean count anywhere.[^turing] The golden angle is a strong tendency, not a law.
+
+What stays with me is the shape of the explanation. Packing as many seeds as possible into a disc is a genuinely hard problem, and nature arrives at an excellent answer through a process that contains no description of the problem at all. There is no plan and no target, just one new bud after another stepping into the emptiest spot available. The best angle isn't calculated anywhere. It is where the process ends up, the way a marble ends up at the bottom of a bowl.
+
+[^vogel]: H. Vogel (1979), "A better way to construct the sunflower head", *Mathematical Biosciences* 44, 179–189.
+
+[^hurwitz]: A. Hurwitz (1891), "Ueber die angenäherte Darstellung der Irrationalzahlen durch rationale Brüche", *Mathematische Annalen* 39, 279–284. Strictly speaking, the golden ratio shares the title with every number whose continued fraction ends in an unbroken tail of ones.
+
+[^dc]: S. Douady and Y. Couder (1992), "Phyllotaxis as a physical self-organized growth process", *Physical Review Letters* 68, 2098–2101.
+
+[^auxin]: D. Reinhardt et al. (2003), "Regulation of phyllotaxis by polar auxin transport", *Nature* 426, 255–260.
+
+[^markowsky]: G. Markowsky (1992), "Misconceptions about the golden ratio", *The College Mathematics Journal* 23(1), 2–19.
+
+[^turing]: J. Swinton, E. Ochu and the MSI Turing's Sunflower Consortium (2016), "Novel Fibonacci and non-Fibonacci structure in the sunflower: results of a citizen science experiment", *Royal Society Open Science* 3, 160091.

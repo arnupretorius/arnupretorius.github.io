@@ -1,0 +1,69 @@
+---
+// A gallery of creatures evolved with the breeder. Clicking one hands it to
+// the breeder on the same page as a new starting point.
+const creatures = [
+  { name: 'beetle', genome: [1, 1, -4, 1, 4, -4, -2, 3, 6] },
+  { name: 'spider', genome: [2, -3, 4, 2, 1, -3, -3, -1, 6] },
+  { name: 'bat', genome: [2, -5, 0, 4, -5, 1, -1, -1, 7] },
+  { name: 'lantern', genome: [2, -4, 4, -4, 0, 1, 4, -3, 6] },
+  { name: 'shield bug', genome: [0, 9, 4, -8, -9, 0, 5, 3, 8] },
+  { name: 'moth', genome: [1, 9, 9, -6, -9, 0, 2, 4, 8] },
+  { name: 'crab', genome: [5, 2, -4, -3, 0, 3, 5, 5, 7] },
+  { name: 'tree', genome: [3, 2, 4, -4, -4, -6, 6, 2, 8] },
+  { name: 'candelabra', genome: [1, 1, -3, -3, -1, 1, -2, -1, 7] },
+];
+---
+<figure class="widget gallery">
+  <ul class="gallery-grid">
+    {creatures.map((c) => (
+      <li>
+        <button type="button" data-genome={JSON.stringify(c.genome)} aria-label={`Breed from the ${c.name}`}>
+          <canvas class="pixelated" width="64" height="64"></canvas>
+          <span class="label label--case">{c.name}</span>
+        </button>
+      </li>
+    ))}
+  </ul>
+  <figcaption>
+    A few creatures found by breeding, each grown from just nine numbers. Click one to
+    take it to the breeder and carry on from there.
+  </figcaption>
+</figure>
+
+<style>
+  .gallery-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 1rem 0.75rem; }
+  .gallery-grid li::marker { content: none; }
+  .gallery-grid li + li { margin: 0; }
+  .gallery-grid button { display: grid; justify-items: center; gap: 0.35rem; width: 100%; padding: 0.4rem 0; background: none; border: 0; cursor: pointer; color: var(--muted); }
+  .gallery-grid button:hover .label, .gallery-grid button:focus-visible .label { color: var(--gold); }
+  .gallery-grid canvas { width: 128px; height: 128px; }
+  @media (max-width: 30rem) {
+    .gallery-grid { grid-template-columns: repeat(3, 1fr); }
+    .gallery-grid canvas { width: 96px; height: 96px; }
+  }
+</style>
+
+<script>
+  import { develop, fitScale, drawBody, type Genome } from '../../scripts/biomorph';
+  import { palette, onThemeChange } from '../../scripts/sunflower';
+
+  for (const fig of document.querySelectorAll<HTMLElement>('.gallery')) {
+    const buttons = [...fig.querySelectorAll<HTMLButtonElement>('button[data-genome]')];
+    const draw = () => {
+      const col = palette();
+      for (const b of buttons) {
+        const body = develop(JSON.parse(b.dataset.genome!) as Genome);
+        const ctx = b.querySelector('canvas')!.getContext('2d')!;
+        ctx.clearRect(0, 0, 64, 64);
+        ctx.fillStyle = col.gold;
+        drawBody(ctx, body, fitScale([body], 64), 64);
+      }
+    };
+    buttons.forEach((b) => b.addEventListener('click', () => {
+      dispatchEvent(new CustomEvent('biomorph:load', { detail: JSON.parse(b.dataset.genome!) }));
+      document.getElementById('breeder')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }));
+    onThemeChange(draw);
+    draw();
+  }
+</script>

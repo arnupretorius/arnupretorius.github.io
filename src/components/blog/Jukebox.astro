@@ -1,0 +1,218 @@
+---
+// Interactive: an endless 8-bit jukebox. Every press composes a brand-new tune
+// by a quick random search through melody space (a scale, a chord progression,
+// a motif that repeats and varies) and plays it with square and triangle waves.
+---
+<figure class="widget jukebox">
+  <canvas class="pixelated roll" width="128" height="40" role="img" aria-label="Piano roll of the current tune"></canvas>
+  <div class="juke-row">
+    <div class="readout">
+      <span class="label">now playing</span>
+      <output class="big" data-title>press play</output>
+      <span class="label label--case" data-meta>each tune is new: nobody has heard it before</span>
+    </div>
+    <div class="juke-controls">
+      <div class="chips">
+        <button type="button" class="chip go" data-new>▶ new tune</button>
+        <button type="button" class="chip" data-again disabled>↻ again</button>
+        <button type="button" class="chip" data-stop disabled>■ stop</button>
+        <button type="button" class="chip" data-keep disabled>keep this one</button>
+      </div>
+      <p class="label label--case juke-count"><span data-heard>0 tunes heard</span> · <span data-kept>0 kept</span></p>
+    </div>
+  </div>
+  <div class="kept" data-kept-box hidden>
+    <span class="label">tunes you kept</span>
+    <div class="chips" data-kept-list></div>
+  </div>
+  <figcaption>
+    A tiny composer, written in a few dozen lines: pick a key and a chord progression, invent a
+    short motif, repeat and vary it. This little machine can produce trillions of distinct tunes,
+    far more than anyone could listen to in a lifetime, and every press gives you one nobody has
+    heard before. Sound plays only when you press a button; on some phones, silent mode mutes it.
+  </figcaption>
+</figure>
+
+<style>
+  .roll { width: 512px; height: 160px; max-width: 100%; background: var(--bg); display: block; }
+  .juke-row { display: grid; grid-template-columns: 1fr auto; gap: 1.5rem; align-items: end; margin-top: 1.4rem; }
+  .juke-controls { display: grid; gap: 0.6rem; justify-items: end; }
+  .juke-count { margin: 0; }
+  .kept { margin-top: 1.25rem; display: grid; gap: 0.5rem; }
+  .kept[hidden] { display: none; }
+  @media (max-width: 40rem) {
+    .roll { width: 256px; height: 80px; }
+    .juke-row { grid-template-columns: 1fr; }
+    .juke-controls { justify-items: start; }
+  }
+</style>
+
+<script>
+  import { palette, onThemeChange } from '../../scripts/sunflower';
+
+  type Tune = { id: number; root: number; scale: number[]; bpm: number; melody: number[]; chords: number[] };
+
+  const STEPS = 32; // eight-note steps: four bars of eighth notes
+  const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
+  const KEYS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+  const PROGRESSIONS = [[0, 4, 5, 3], [0, 5, 3, 4], [5, 3, 0, 4], [0, 3, 4, 4], [0, 0, 3, 4]];
+  const rint = (n: number) => Math.floor(Math.random() * n);
+
+  /** A quick random search through melody space, with a little musical structure. */
+  function compose(id: number): Tune {
+    const minor = Math.random() < 0.4;
+    const scale = minor ? SCALES.minor : SCALES.major;
+    const chords = PROGRESSIONS[rint(PROGRESSIONS.length)];
+    const motif = () => {
+      const m: number[] = [];
+      let d = 2 + rint(5);
+      for (let i = 0; i < 8; i++) {
+        if (i > 0 && Math.random() < 0.18) { m.push(-1); continue; } // rest
+        if (i > 0 && Math.random() < 0.15) { m.push(-2); continue; } // hold previous note
+        d += [-2, -1, -1, 0, 1, 1, 2, 3, -3][rint(9)];
+        d = Math.max(0, Math.min(11, d));
+        m.push(d);
+      }
+      return m;
+    };
+    const a = motif();
+    const vary = (m: number[]) => m.map((n, i) => (i >= 5 && n >= 0 && Math.random() < 0.5 ? Math.max(0, Math.min(11, n + [-1, 1, 2][rint(3)])) : n));
+    const b = motif();
+    const melody = [...a, ...vary(a), ...b, ...a];
+    melody[STEPS - 1] = melody[STEPS - 1] === -1 ? -2 : melody[STEPS - 1];
+    return { id, root: rint(12), scale, bpm: 112 + rint(40), melody, chords };
+  }
+
+  const midi = (t: Tune, degree: number, octave = 0) =>
+    60 + t.root - (t.root > 6 ? 12 : 0) + Math.floor(degree / 7) * 12 + t.scale[((degree % 7) + 7) % 7] + octave * 12;
+  const hz = (m: number) => 440 * 2 ** ((m - 69) / 12);
+
+  let ctx: AudioContext | null = null;
+
+  function play(t: Tune, onStep: (i: number) => void): () => void {
+    // let sound play on iPhones even when the silent switch is on (where supported)
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession) nav.audioSession.type = 'playback';
+    ctx ??= new AudioContext();
+    const ac = ctx;
+    if (ac.state === 'suspended') ac.resume();
+    const out = ac.createGain();
+    out.gain.value = 0.11;
+    out.connect(ac.destination);
+    const step = 60 / t.bpm / 2;
+    const t0 = ac.currentTime + 0.06;
+    const note = (type: OscillatorType, f: number, start: number, dur: number, vol: number) => {
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = type;
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0, start);
+      g.gain.linearRampToValueAtTime(vol, start + 0.01);
+      g.gain.setValueAtTime(vol, start + dur * 0.7);
+      g.gain.linearRampToValueAtTime(0, start + dur);
+      o.connect(g).connect(out);
+      o.start(start);
+      o.stop(start + dur + 0.02);
+    };
+    // melody: square wave; held notes extend the previous one
+    for (let i = 0; i < STEPS; i++) {
+      const n = t.melody[i];
+      if (n < 0) continue;
+      let len = 1;
+      while (i + len < STEPS && t.melody[i + len] === -2) len++;
+      note('square', hz(midi(t, n, 0)), t0 + i * step, len * step * 0.95, 0.5);
+    }
+    // bass: triangle wave on the chord roots, twice a bar
+    t.chords.forEach((c, bar) => {
+      for (const half of [0, 4]) note('triangle', hz(midi(t, c, -2)), t0 + (bar * 8 + half) * step, step * 3.6, 0.9);
+    });
+    // a soft tick on the off-beats
+    const buffer = ac.createBuffer(1, ac.sampleRate * 0.03, ac.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    for (let i = 1; i < STEPS; i += 2) {
+      const s = ac.createBufferSource();
+      const g = ac.createGain();
+      g.gain.value = 0.15;
+      s.buffer = buffer;
+      s.connect(g).connect(out);
+      s.start(t0 + i * step);
+    }
+    // move the playhead
+    let raf = 0;
+    const tick = () => {
+      const i = Math.floor((ac.currentTime - t0) / step);
+      onStep(i);
+      if (i < STEPS) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); out.gain.value = 0; out.disconnect(); };
+  }
+
+  for (const fig of document.querySelectorAll<HTMLElement>('.jukebox')) {
+    const roll = fig.querySelector('canvas')!.getContext('2d')!;
+    const title = fig.querySelector('[data-title]')!;
+    const meta = fig.querySelector('[data-meta]')!;
+    const heardEl = fig.querySelector('[data-heard]')!;
+    const keptEl = fig.querySelector('[data-kept]')!;
+    const keptBox = fig.querySelector<HTMLElement>('[data-kept-box]')!;
+    const keptList = fig.querySelector('[data-kept-list]')!;
+    const again = fig.querySelector<HTMLButtonElement>('[data-again]')!;
+    const stopBtn = fig.querySelector<HTMLButtonElement>('[data-stop]')!;
+    const keep = fig.querySelector<HTMLButtonElement>('[data-keep]')!;
+    let tune: Tune | null = null;
+    let heard = 0;
+    const kept: Tune[] = [];
+    let stop = () => {};
+
+    const draw = (head = -1) => {
+      const col = palette();
+      roll.clearRect(0, 0, 128, 40);
+      roll.fillStyle = col.faint;
+      for (let x = 0; x < 128; x += 32) roll.fillRect(x, 0, 1, 40);
+      if (!tune) return;
+      for (let i = 0; i < STEPS; i++) {
+        let n = tune.melody[i];
+        if (n === -1) continue;
+        if (n === -2) { let j = i; while (j > 0 && tune.melody[j] === -2) j--; n = tune.melody[j]; if (n < 0) continue; }
+        roll.fillStyle = i === head ? col.fg : i < head ? col.gold : col.moss;
+        roll.fillRect(i * 4 + 1, 36 - n * 3, 3, 2);
+      }
+    };
+
+    const start = (t: Tune) => {
+      stop();
+      tune = t;
+      title.textContent = `tune #${t.id}`;
+      meta.textContent = `${KEYS[t.root]} ${t.scale === SCALES.minor ? 'minor' : 'major'} · ${t.bpm} bpm`;
+      again.disabled = false;
+      keep.disabled = kept.some((k) => k.id === t.id);
+      stopBtn.disabled = false;
+      stop = play(t, (i) => { draw(i); if (i >= STEPS) stopBtn.disabled = true; });
+    };
+    stopBtn.addEventListener('click', () => { stop(); stopBtn.disabled = true; draw(); });
+
+    fig.querySelector('[data-new]')!.addEventListener('click', () => {
+      heard++;
+      heardEl.textContent = `${heard} tune${heard === 1 ? '' : 's'} heard`;
+      start(compose(heard));
+    });
+    again.addEventListener('click', () => tune && start(tune));
+    keep.addEventListener('click', () => {
+      if (!tune || kept.some((k) => k.id === tune!.id)) return;
+      const t = tune;
+      kept.push(t);
+      keptEl.textContent = `${kept.length} kept`;
+      keep.disabled = true;
+      keptBox.hidden = false;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = `#${t.id}`;
+      b.addEventListener('click', () => start(t));
+      keptList.append(b);
+    });
+    onThemeChange(() => draw());
+    draw();
+  }
+</script>

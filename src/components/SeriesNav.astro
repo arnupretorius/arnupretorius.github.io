@@ -1,0 +1,74 @@
+---
+// The series "world map": every part of the series as a pixel node on a path,
+// with the current part marked and unpublished parts left as question marks.
+import { SERIES, seriesParts } from '../lib/series';
+import type { Post } from '../lib/posts';
+
+interface Props { post: Post; posts: Post[] }
+const { post, posts } = Astro.props;
+const info = post.data.series!;
+const series = SERIES[info.id];
+const parts = seriesParts(posts, info.id);
+---
+{series && (
+  <nav class="series" aria-label={`Series: ${series.title}`}>
+    <p class="label series-head">a series on {series.title.toLowerCase()} · part {info.part} of {series.total}</p>
+    <ol class="series-map">
+      {parts.map((p, i) => {
+        const n = i + 1;
+        const state = n === info.part ? 'current' : p ? 'done' : 'todo';
+        return (
+          <li class={state} aria-current={state === 'current' ? 'page' : undefined}>
+            <span class="node" aria-hidden="true">{p ? n : '?'}</span>
+            {state === 'current' ? (
+              <span class="t">{post.data.title}</span>
+            ) : p ? (
+              <a class="t" href={`/blog/${p.id}/`}>{p.data.title}</a>
+            ) : (
+              <span class="t muted">part {n}: coming soon</span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  </nav>
+)}
+
+<style>
+  .series {
+    margin: 0 0 3rem;
+    padding: 1.25rem 1.5rem;
+    border: 2px solid var(--faint);
+  }
+  .series-head { margin: 0 0 0.9rem; }
+  .series-map { list-style: none; margin: 0; padding: 0; position: relative; }
+  .series-map::before {
+    content: '';
+    position: absolute;
+    left: 13px;
+    top: 14px;
+    bottom: 14px;
+    width: 2px;
+    background: repeating-linear-gradient(180deg, var(--faint) 0 2px, transparent 2px 6px);
+  }
+  .series-map li { display: flex; align-items: center; gap: 0.9rem; position: relative; }
+  .series-map li + li { margin-top: 0.5rem; }
+  .series-map li::marker { content: none; }
+  .node {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    font: var(--t-label)/1 var(--pixel);
+    color: var(--muted);
+    background: var(--bg);
+    border: 2px solid var(--faint);
+  }
+  .done .node { color: var(--bg); background: var(--moss); border-color: var(--moss); }
+  .current .node { color: var(--bg); background: var(--gold); border-color: var(--gold); }
+  .t { font-size: 1.0625rem; line-height: 1.4; text-decoration: none; }
+  .current .t { color: var(--fg); }
+  .done .t { color: var(--muted); }
+  .done a.t:hover { color: var(--gold); }
+</style>

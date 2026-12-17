@@ -1,0 +1,126 @@
+---
+// Interactive: one sunflower, one slider for the divergence angle, and a strip
+// of bars showing how close the pattern comes to repeating after q seeds.
+const presets = [
+  { label: 'golden', angle: 137.50776 },
+  { label: '137°', angle: 137 },
+  { label: '2/5 turn', angle: 144 },
+  { label: '3/8 turn', angle: 135 },
+  { label: 'π', angle: 50.97335 },
+  { label: '√2', angle: 149.11688 },
+];
+---
+<figure class="widget playground">
+  <div class="widget-grid">
+    <canvas class="pixelated sf" width="97" height="97" role="img" aria-label="Sunflower pattern for the chosen angle"></canvas>
+    <div class="widget-controls">
+      <div class="readout">
+        <span class="label">angle between seeds</span>
+        <output class="big" data-out>137.508°</output>
+        <span class="label label--case" data-note>the golden angle</span>
+      </div>
+      <input type="range" min="0" max="180" step="0.01" value="137.51" aria-label="Divergence angle in degrees" />
+      <div class="chips" role="group" aria-label="Try these angles">
+        {presets.map((p) => <button type="button" class="chip" data-angle={p.angle}>{p.label}</button>)}
+      </div>
+    </div>
+  </div>
+  <div class="misses">
+    <canvas class="pixelated bars" width="110" height="24" aria-hidden="true"></canvas>
+    <p class="label label--case" data-records></p>
+  </div>
+  <figcaption>
+    Top: about a thousand seeds, each placed at the chosen angle from the last.
+    Bottom: one bar for each number of seeds <i>q</i> from 1 to 55, showing how far
+    the pattern is from repeating after <i>q</i> seeds. Short bars mean near-repeats;
+    gold marks each new record.
+  </figcaption>
+</figure>
+
+<script>
+  import { GOLDEN, palette, drawSunflower, seedCount, animate, onFirstVisible, onThemeChange } from '../../scripts/sunflower';
+
+  const N = 97;
+  const C = 1.5;
+  const Q = 55;
+  const NOTES: [number, string][] = [
+    [GOLDEN, 'the golden angle'],
+    [137, 'half a degree off'],
+    [144, 'two-fifths of a turn'],
+    [135, 'three-eighths of a turn'],
+    [50.97335, 'the fractional part of π, as a turn'],
+    [149.11688, 'the fractional part of √2, as a turn'],
+    [180, 'half a turn'],
+    [120, 'a third of a turn'],
+    [90, 'a quarter turn'],
+  ];
+
+  /** Distance of q·(angle/360) from the nearest whole number of turns, in [0, 0.5]. */
+  const miss = (angle: number, q: number) => {
+    const x = (q * angle) / 360;
+    return Math.abs(x - Math.round(x));
+  };
+
+  for (const fig of document.querySelectorAll<HTMLElement>('.playground')) {
+    const sf = fig.querySelector<HTMLCanvasElement>('canvas.sf')!.getContext('2d')!;
+    const bars = fig.querySelector<HTMLCanvasElement>('canvas.bars')!.getContext('2d')!;
+    const slider = fig.querySelector<HTMLInputElement>('input[type=range]')!;
+    const out = fig.querySelector('[data-out]')!;
+    const note = fig.querySelector('[data-note]')!;
+    const records = fig.querySelector('[data-records]')!;
+    const chips = [...fig.querySelectorAll<HTMLButtonElement>('.chip')];
+    const total = seedCount(N, C);
+    let angle = GOLDEN;
+    let stop = () => {};
+
+    const drawFlower = (upto = total) => {
+      const col = palette();
+      drawSunflower(sf, N, { angle, c: C, upto, color: (_k, r, R) => (r < R * 0.62 ? col.gold : col.moss) });
+    };
+
+    const drawBars = () => {
+      const col = palette();
+      bars.clearRect(0, 0, 110, 24);
+      let best = Infinity;
+      const recs: number[] = [];
+      let exact = 0;
+      for (let q = 1; q <= Q; q++) {
+        const m = miss(angle, q);
+        const record = m < best - 1e-12;
+        if (record) { best = m; recs.push(q); }
+        if (!exact && m < 1e-6) exact = q;
+        const h = Math.round((m / 0.5) * 22);
+        const x = (q - 1) * 2;
+        bars.fillStyle = record ? col.gold : col.faint;
+        bars.fillRect(x, 23 - h, 1, h + 1);
+        if (record) bars.fillRect(x, 23, 1, 1);
+      }
+      records.textContent = exact
+        ? `exact repeat after ${exact} seeds, so ${exact} straight spoke${exact > 1 ? 's' : ''}`
+        : `record near-repeats after ${recs.join(' · ')} seeds`;
+    };
+
+    const set = (a: number, from: 'slider' | 'chip' = 'chip') => {
+      angle = a;
+      if (from === 'chip') slider.value = a.toFixed(2);
+      out.textContent = `${a.toFixed(3)}°`;
+      const hit = NOTES.find(([v]) => Math.abs(v - a) < 0.006);
+      note.textContent = hit ? hit[1] : '\u00a0';
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(Math.abs(Number(c.dataset.angle) - a) < 0.006)));
+      stop();
+      drawFlower();
+      drawBars();
+    };
+
+    slider.addEventListener('input', () => set(Number(slider.value), 'slider'));
+    chips.forEach((c) => c.addEventListener('click', () => {
+      set(Number(c.dataset.angle));
+      stop = animate(700, (p) => drawFlower(Math.floor(p * total)));
+    }));
+    onThemeChange(() => { drawFlower(); drawBars(); });
+
+    set(GOLDEN);
+    drawFlower(0);
+    onFirstVisible(fig, () => { stop = animate(1400, (p) => drawFlower(Math.floor(p * total))); });
+  }
+</script>

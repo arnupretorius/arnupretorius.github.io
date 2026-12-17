@@ -1,0 +1,6 @@
+---
+// Section headings, numbered along the Fibonacci sequence.
+interface Props { n: number; id?: string }
+const { n, id } = Astro.props;
+---
+<h2 class="section-title" id={id}><span class="idx" aria-hidden="true">{n}</span><slot /></h2>

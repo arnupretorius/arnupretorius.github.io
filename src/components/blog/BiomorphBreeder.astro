@@ -1,0 +1,216 @@
+---
+// Interactive: breed biomorphs. The parent sits in the middle, surrounded by
+// eight offspring that each differ from it by one small mutation. Pick one
+// (or let a simple rule pick) and it becomes the next parent.
+const autos = [
+  { key: 'bushier', label: 'bigger' },
+  { key: 'rounder', label: 'rounder' },
+  { key: 'random', label: 'at random' },
+];
+---
+<figure class="widget breeder" id="breeder">
+  <div class="breeder-layout">
+    <div class="litter" role="group" aria-label="The parent (centre) and its eight offspring">
+      {Array.from({ length: 9 }, (_, i) =>
+        i === 4 ? (
+          <div class="cell parent" role="img" aria-label="The parent"><canvas class="pixelated" width="64" height="64"></canvas></div>
+        ) : (
+          <button type="button" class="cell child" data-i={i}><canvas class="pixelated" width="64" height="64"></canvas></button>
+        ),
+      )}
+    </div>
+    <div class="widget-controls">
+      <div class="readout">
+        <span class="label">generation</span>
+        <output class="big" data-gen>0</output>
+        <span class="label label--case" data-hint>click a child to breed from it</span>
+      </div>
+      <div>
+        <span class="label">genes</span>
+        <p class="genes" data-genes></p>
+      </div>
+      <div>
+        <span class="label">or let a rule choose the</span>
+        <div class="chips" role="group" aria-label="Automatic selection">
+          {autos.map((a) => <button type="button" class="chip" data-auto={a.key}>{a.label}</button>)}
+        </div>
+      </div>
+      <div>
+        <span class="label">start again from</span>
+        <div class="chips" role="group" aria-label="Start again">
+          <button type="button" class="chip" data-reset="twig">a twig</button>
+          <button type="button" class="chip" data-reset="random">a random creature</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pedigree">
+    <span class="label">ancestors, oldest first</span>
+    <canvas class="pixelated" width="320" height="32" aria-hidden="true"></canvas>
+  </div>
+  <figcaption>
+    The creature in the gold frame is the parent. Each of the eight around it carries one
+    mutation: a single gene nudged up or down by one. Choose the one you like and it becomes
+    the next parent. Hover over a child, or move to it with the keyboard, to see which gene changed.
+  </figcaption>
+</figure>
+
+<style>
+  .breeder-layout { display: grid; grid-template-columns: auto 1fr; gap: 2rem; align-items: start; }
+  .litter { display: grid; grid-template-columns: repeat(3, 128px); gap: 8px; }
+  .cell { display: block; padding: 0; background: var(--bg); border: 0; line-height: 0; outline: 2px solid transparent; outline-offset: 2px; }
+  .cell canvas { width: 128px; height: 128px; }
+  .cell.parent { outline-color: var(--gold); }
+  .cell.child { cursor: pointer; }
+  .cell.child:hover, .cell.child:focus-visible { outline-color: var(--muted); }
+  .genes { margin: 0.35rem 0 0; font: var(--t-label)/1.6 var(--pixel); letter-spacing: 0.03em; color: var(--muted); word-spacing: 0.35em; }
+  .genes :global(.hot) { color: var(--gold); }
+  .pedigree { margin-top: 1.6rem; display: grid; gap: 0.5rem; }
+  .pedigree canvas { width: 640px; height: 64px; max-width: 100%; }
+  @media (max-width: 52rem) {
+    .breeder-layout { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 30rem) {
+    .litter { grid-template-columns: repeat(3, 96px); gap: 8px; }
+    .cell canvas { width: 96px; height: 96px; }
+    .pedigree canvas { width: 320px; height: 32px; }
+  }
+</style>
+
+<script>
+  import {
+    TWIG, develop, litter, randomGenome, fitScale, drawBody, SELECTORS, bounds,
+    type Genome, type Mutation, type Segment,
+  } from '../../scripts/biomorph';
+  import { palette, onThemeChange, reduceMotion } from '../../scripts/sunflower';
+
+  const CELL = 64;
+  const MAX_AUTO = 60;
+  const length = (s: Segment[]) => s.reduce((t, [a, b, c, d]) => t + Math.hypot(c - a, d - b), 0);
+  const RULES: Record<string, (s: Segment[]) => number> = {
+    bushier: SELECTORS.bushier,
+    rounder: (s) => { const b = bounds(s); return length(s) * (Math.min(b.w, b.h) / Math.max(b.w, b.h, 1e-9)); },
+    random: SELECTORS.random,
+  };
+  const NAMES = ['gene 1', 'gene 2', 'gene 3', 'gene 4', 'gene 5', 'gene 6', 'gene 7', 'gene 8', 'depth'];
+
+  for (const fig of document.querySelectorAll<HTMLElement>('.breeder')) {
+    const parentCanvas = fig.querySelector<HTMLCanvasElement>('.parent canvas')!;
+    const childButtons = [...fig.querySelectorAll<HTMLButtonElement>('.child')];
+    const genOut = fig.querySelector('[data-gen]')!;
+    const hint = fig.querySelector('[data-hint]')!;
+    const genesOut = fig.querySelector('[data-genes]')!;
+    const ped = fig.querySelector<HTMLCanvasElement>('.pedigree canvas')!.getContext('2d')!;
+    const autoChips = [...fig.querySelectorAll<HTMLButtonElement>('[data-auto]')];
+
+    let parent: Genome = TWIG.slice();
+    let kids: { child: Genome; mutation: Mutation }[] = [];
+    let ancestors: Genome[] = [];
+    let generation = 0;
+    let timer = 0;
+
+    const showGenes = (g: Genome, hot = -1) => {
+      genesOut.innerHTML = g
+        .map((v, i) => `<span class="${i === hot ? 'hot' : ''}">${i === 8 ? '· depth ' : ''}${String(v).replace('-', '−')}</span>`)
+        .join(' ');
+    };
+
+    const draw = () => {
+      const col = palette();
+      const bodies = [develop(parent), ...kids.map((k) => develop(k.child))];
+      const scale = fitScale(bodies, CELL, 3, 10);
+      const pctx = parentCanvas.getContext('2d')!;
+      pctx.clearRect(0, 0, CELL, CELL);
+      pctx.fillStyle = col.gold;
+      drawBody(pctx, bodies[0], scale, CELL);
+      childButtons.forEach((b, i) => {
+        const ctx = b.querySelector('canvas')!.getContext('2d')!;
+        ctx.clearRect(0, 0, CELL, CELL);
+        ctx.fillStyle = col.moss;
+        if (kids[i]) drawBody(ctx, bodies[i + 1], scale, CELL);
+        const m = kids[i]?.mutation;
+        b.setAttribute('aria-label', m ? `Child ${i + 1}: ${NAMES[m.gene]} changed from ${m.from} to ${m.to}` : 'Empty');
+      });
+      // pedigree: the last ten parents, each scaled on its own
+      ped.clearRect(0, 0, 320, 32);
+      const line = [...ancestors, parent].slice(-10);
+      line.forEach((g, i) => {
+        const body = develop(g);
+        ped.fillStyle = i === line.length - 1 ? col.gold : col.muted;
+        drawBody(ped, body, fitScale([body], 32, 2, 3), 32, i * 32, 0);
+      });
+      genOut.textContent = String(generation);
+      showGenes(parent);
+    };
+
+    const breed = () => { kids = litter(parent); draw(); };
+
+    const choose = (i: number) => {
+      if (!kids[i]) return;
+      ancestors.push(parent);
+      parent = kids[i].child;
+      generation++;
+      breed();
+    };
+
+    const stopAuto = () => {
+      clearInterval(timer);
+      timer = 0;
+      autoChips.forEach((c) => c.setAttribute('aria-pressed', 'false'));
+      hint.textContent = 'click a child to breed from it';
+    };
+
+    const autoStep = (rule: (s: Segment[]) => number) => {
+      let best = 0, bestScore = -Infinity;
+      kids.forEach((k, i) => {
+        const score = rule(develop(k.child)) * (1 + 0.02 * Math.random());
+        if (score > bestScore) { bestScore = score; best = i; }
+      });
+      choose(best);
+    };
+
+    const startAuto = (key: string, chip: HTMLButtonElement) => {
+      const running = chip.getAttribute('aria-pressed') === 'true';
+      stopAuto();
+      if (running) return;
+      chip.setAttribute('aria-pressed', 'true');
+      hint.textContent = key === 'random' ? 'choosing at random: click again to stop' : `choosing the ${chip.textContent} child: click again to stop`;
+      let steps = 0;
+      const rule = RULES[key];
+      if (reduceMotion()) {
+        while (steps++ < 30) autoStep(rule);
+        stopAuto();
+        return;
+      }
+      timer = window.setInterval(() => {
+        autoStep(rule);
+        if (++steps >= MAX_AUTO) stopAuto();
+      }, 280);
+    };
+
+    const reset = (g: Genome) => {
+      stopAuto();
+      parent = g.slice();
+      ancestors = [];
+      generation = 0;
+      breed();
+    };
+
+    childButtons.forEach((b, i) => {
+      b.addEventListener('click', () => { stopAuto(); choose(i); });
+      const show = () => kids[i] && showGenes(kids[i].child, kids[i].mutation.gene);
+      b.addEventListener('mouseenter', show);
+      b.addEventListener('focus', show);
+      b.addEventListener('mouseleave', () => showGenes(parent));
+      b.addEventListener('blur', () => showGenes(parent));
+    });
+    autoChips.forEach((c) => c.addEventListener('click', () => startAuto(c.dataset.auto!, c)));
+    fig.querySelector('[data-reset="twig"]')!.addEventListener('click', () => reset(TWIG));
+    fig.querySelector('[data-reset="random"]')!.addEventListener('click', () => reset(randomGenome()));
+    // other figures (e.g. a gallery) can hand us a creature to breed from
+    addEventListener('biomorph:load', (e) => reset((e as CustomEvent<Genome>).detail));
+    onThemeChange(draw);
+
+    breed();
+  }
+</script>

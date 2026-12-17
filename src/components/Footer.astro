@@ -1,0 +1,21 @@
+---
+import FibMark from './FibMark.astro';
+import { cv } from '../lib/cv';
+
+const year = new Date().getFullYear();
+const scholar = cv.links.find((l) => l.label === 'Google Scholar')?.url;
+const github = cv.links.find((l) => l.label === 'GitHub')?.url;
+---
+<footer class="site-footer">
+  <div class="wrap">
+    <FibMark u={3} />
+    <div class="label">
+      <nav aria-label="Elsewhere">
+        <a href="/rss.xml">rss</a>
+        {scholar && <a href={scholar}>scholar</a>}
+        {github && <a href={github}>github</a>}
+      </nav>
+      <div>© {year} {cv.name}</div>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,518 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  cv.yaml: the single source for the CV.
+#
+#  The /cv page AND the downloadable cv.pdf are both built from this file, so
+#  edit it here and both stay in sync. (PDF template: cv/cv.typ)
+#
+#  Items marked "# CHECK" were pieced together from public sources and should
+#  be confirmed before going live.
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: Arnu Pretorius
+role: Head of Decision-Making AI Research
+org: InstaDeep
+location: South Africa # CHECK: Cape Town? Kigali?
+# email: you@example.com   # left out on purpose; add one if you want it public
+
+links:
+  - label: Google Scholar
+    url: https://scholar.google.com/citations?user=zZ6ydrAAAAAJ
+  - label: GitHub
+    url: https://github.com/arnupretorius
+  - label: LinkedIn
+    url: https://www.linkedin.com/in/arnupretorius
+
+# shown under your name on the home page
+tagline: Deeply curious about learning, search and control.
+
+# shown on the home page and at the top of the PDF CV
+summary: >-
+  I work on (reinforcement) learning and search, mostly on how agents learn to
+  act together and how to tell whether they really do.
+
+interests:
+  - Multi-agent reinforcement learning
+  - Offline RL
+  - Sequence models for decision-making
+  - Evaluation and benchmarks
+  - AI for Africa
+
+experience:
+  - role: Head of Decision-Making AI Research
+    org: InstaDeep
+    place: Cape Town, South Africa · Kigali, Rwanda # CHECK
+    start: "2023"
+    end: present
+    notes:
+      - Leads InstaDeep's Decision-Making AI research globally and AI research more broadly across Africa, with a focus on AI for social good, initiated with the Kigali office opened in 2023.
+      - Research on multi-agent and offline RL, inference-time search and sequence models for decision-making.
+  - role: Research Scientist & Team Lead
+    org: InstaDeep
+    place: Cape Town, South Africa
+    start: "2020"
+    end: "2022" # CHECK: start/end dates and any titles in between (Senior / Staff?)
+    notes:
+      - Research and applied projects with the AI Research team across the globe, while supporting business development in the region.
+  - role: Data Science Intern
+    org: Praelexis
+    place: Stellenbosch, South Africa
+    start: "2017"
+    end: "2017"
+    notes:
+      - Learned profile attribute embeddings with neural networks.
+  - role: Freelance Writer
+    org: Domino Data Lab
+    start: "2015"
+    end: "2016"
+    notes:
+      - Wrote about reproducible research and about predicting the Rugby World Cup.
+  - role: Intern
+    org: Zenaptix Big Data Lab
+    start: "2014"
+    end: "2014"
+    notes:
+      - Scalable machine learning for classifying driver behaviour.
+
+education:
+  - degree: PhD, Computer Science
+    org: Stellenbosch University
+    start: "2017"
+    end: "2019"
+    thesis: "On noise regularised neural networks: initialisation, learning and inference"
+    advisors: Steve Kroon and Herman Kamper
+    url: https://scholar.sun.ac.za/items/10537874-9776-49da-aa55-b3b940e33499/full
+  - degree: MCom, Mathematical Statistics (cum laude)
+    org: Stellenbosch University
+    start: "2015"
+    end: "2016"
+    thesis: Advances in random forests with application to classification
+  - degree: BCom (Hons), Mathematical Statistics (cum laude)
+    org: Stellenbosch University
+    start: "2014"
+    end: "2014"
+    thesis: "Boosting: exploiting the wisdom of crowds"
+  - degree: BCom, Mathematical Sciences
+    org: Stellenbosch University
+    start: "2011"
+    end: "2013"
+
+# selected: N → also listed on the home page, in order of N
+software:
+  - name: Mava
+    url: https://github.com/instadeepai/Mava
+    blurb: Research-friendly codebase for fast experimentation in multi-agent RL, in JAX.
+    selected: 2
+  - name: Jumanji
+    url: https://github.com/instadeepai/jumanji
+    blurb: A diverse suite of scalable reinforcement learning environments in JAX.
+    selected: 1
+  - name: OG-MARL
+    url: https://github.com/instadeepai/og-marl
+    blurb: Datasets with baselines for offline multi-agent RL.
+    selected: 3
+  - name: InstaGeo
+    url: https://github.com/instadeepai/InstaGeo-E2E-Geospatial-ML
+    blurb: End-to-end geospatial machine learning on multispectral Earth-observation data.
+
+awards:
+  - year: "2023"
+    what: Kambule Doctoral Award, Deep Learning Indaba
+  - year: "2018"
+    what: Google travel and conference grant, ICML
+  - year: "2018"
+    what: Poster prize, Deep Learning Indaba
+  - year: "2017"
+    what: Poster prize, Deep Learning Indaba
+  - year: "2017"
+    what: PhD bursary, Centre for Artificial Intelligence Research (CAIR)
+  - year: "2015"
+    what: MIH Media Lab bursary (Naspers)
+  - year: "2015"
+    what: NRF Masters innovation bursary
+  - year: "2015"
+    what: Stellenbosch University postgraduate merit bursary
+  - year: "2014"
+    what: Invited to the Golden Key International Honour Society
+
+talks:
+  - year: "2025"
+    what: Expert tutorial presenter, Deep Learning Indaba
+  - year: "2018"
+    what: Invited talk, Data Science session, SAMSA, Botswana
+  - year: "2018"
+    what: Talk and research visit, RAIL Lab, University of the Witwatersrand
+  - year: "2018"
+    what: Invited talk, African Institute for Mathematical Sciences (AIMS)
+  - year: "2018"
+    what: Invited research talk, Praelexis
+  - year: "2018"
+    what: Paper presentations at ICML (Stockholm) and NeurIPS (Montréal)
+  - year: "2017"
+    what: Talk, Maties Machine Learning, Stellenbosch University
+
+service:
+  - year: "2018"
+    what: Organiser, Deep Learning IndabaX Western Cape
+  - year: 2017–18
+    what: Tutor, Deep Learning Indaba
+
+# ─── Publications ────────────────────────────────────────────────────────────
+#  kind: conference | journal | workshop | preprint | thesis | patent
+#  selected: N     → also listed on the home page, in order of N (1 first)
+publications:
+  - title: Coordinating RL Agents through Scalable Inference-Time Search
+    authors: [Daniel Rajaonarivonivelomanantsoa, Oussama Hidaoui, Refiloe Shabe, Noah De Nicola, Claude Formanek, Ruan de Kock, Sasha Abramowitz, Omayma Mahjoub, Arnol Fokam, Simon du Toit, Asim Osman, Siddarth Singh, Ulrich Mbou Sob, Willie Brink, Arnu Pretorius, Félix Chalumeau]
+    venue: NeurIPS
+    year: 2026
+    kind: conference
+    selected: 2
+    links: { arxiv: "https://arxiv.org/abs/2612.18577" }
+
+  - title: Out-of-Distribution Generalisation with Sequence Models in Offline Multi-Agent Reinforcement Learning
+    authors: [Oussama Hidaoui, Omer Ebead, Ulrich Mbou Sob, Siddarth Singh, Claude Formanek, Félix Chalumeau, Omayma Mahjoub, Sasha Abramowitz, Ruan de Kock, Wiem Khlifi, Louay Ben Nessir, Simon du Toit, Daniel Rajaonarivonivelomanantsoa, Asim Osman, Arnol Fokam, Refiloe Shabe, Arnu Pretorius]
+    venue: arXiv preprint
+    year: 2026
+    kind: preprint
+    links: { arxiv: "https://arxiv.org/abs/2609.03667" }
+
+  - title: Self-Supervised On-Policy Reinforcement Learning via Contrastive Proximal Policy Optimisation
+    authors: [Asim Osman, Sasha Abramowitz, Mark van den Bergh, Ulrich Mbou Sob, Ruan de Kock, Omayma Mahjoub, Oussama Hidaoui, Noah De Nicola, Arnol Fokam, Félix Chalumeau, Daniel Rajaonarivonivelomanantsoa, Siddarth Singh, Refiloe Shabe, Claude Formanek, Simon du Toit, Arnu Pretorius]
+    venue: NeurIPS
+    note: Also at the RL Beyond Rewards Workshop, RLC
+    year: 2026
+    kind: conference
+    selected: 1
+    links: { arxiv: "https://arxiv.org/abs/2605.13554" }
+
+  - title: "Oryx: a Scalable Sequence Model for Many-Agent Coordination in Offline MARL"
+    authors: [Claude Formanek, Omayma Mahjoub, Louay Ben Nessir, Sasha Abramowitz, Ruan de Kock, Wiem Khlifi, Daniel Rajaonarivonivelomanantsoa, Simon du Toit, Arnol Fokam, Siddarth Singh, Ulrich Mbou Sob, Félix Chalumeau, Arnu Pretorius]
+    venue: NeurIPS
+    year: 2025
+    kind: conference
+    links: { arxiv: "https://arxiv.org/abs/2505.22151" }
+
+  - title: Breaking the Performance Ceiling in Reinforcement Learning requires Inference Strategies
+    authors: [Félix Chalumeau, Daniel Rajaonarivonivelomanantsoa, Ruan de Kock, Claude Formanek, Sasha Abramowitz, Omayma Mahjoub, Wiem Khlifi, Simon du Toit, Louay Ben Nessir, Refiloe Shabe, Noah De Nicola, Arnol Fokam, Siddarth Singh, Ulrich Mbou Sob, Arnu Pretorius]
+    venue: NeurIPS
+    year: 2025
+    kind: conference
+    selected: 3
+    links: { arxiv: "https://arxiv.org/abs/2505.21236" }
+
+  - title: Memory-Enhanced Neural Solvers for Routing Problems
+    authors: [Félix Chalumeau, Refiloe Shabe, Noah De Nicola, Arnu Pretorius, Thomas D. Barrett, Nathan Grinsztajn]
+    venue: NeurIPS
+    year: 2025
+    kind: conference
+    links: { arxiv: "https://arxiv.org/abs/2406.16424" }
+
+  - title: "Sable: a Performant, Efficient and Scalable Sequence Model for MARL"
+    authors: [Omayma Mahjoub, Sasha Abramowitz, Ruan de Kock, Wiem Khlifi, Simon du Toit, Jemma Daniel, Louay Ben Nessir, Louise Beyers, Claude Formanek, Liam Clark, Arnu Pretorius]
+    venue: ICML
+    year: 2025
+    kind: conference
+    selected: 4
+    links: { arxiv: "https://arxiv.org/abs/2410.01706", code: "https://github.com/instadeepai/Mava" }
+
+  - title: Multi-Agent Reinforcement Learning with Selective State-Space Models
+    authors: [Jemma Daniel, Ruan de Kock, Louay Ben Nessir, Sasha Abramowitz, Omayma Mahjoub, Wiem Khlifi, Claude Formanek, Arnu Pretorius]
+    venue: AAMAS
+    year: 2025
+    kind: conference
+    links: { arxiv: "https://arxiv.org/abs/2410.19382" }
+
+  - title: Is an Exponentially Growing Action Space Really that Bad? Validating a Core Assumption for using Multi-Agent RL
+    authors: [Ruan de Kock, Arnu Pretorius, Jonathan Shock]
+    venue: AAMAS
+    year: 2025
+    kind: conference
+
+  - title: "Physics Informed Transformer-VAE for Biophysical Parameter Estimation: PROSAIL Model Inversion in Sentinel-2 Imagery"
+    authors: [Prince Mensah, Pelumi Victor Aderinto, Ibrahim Salihu Yusuf, Arnu Pretorius]
+    venue: arXiv preprint
+    year: 2025
+    kind: preprint
+    links: { arxiv: "https://arxiv.org/abs/2511.10387" }
+
+  - title: "InstaGeo: Compute-Efficient Geospatial Machine Learning from Data to Deployment"
+    authors: [Ibrahim Salihu Yusuf, Iffanice Houndayi, Rym Oualha, Mohamed Aziz Chérif, Kobby Panford-Quainoo, Arnu Pretorius]
+    venue: arXiv preprint
+    year: 2025
+    kind: preprint
+    links: { arxiv: "https://arxiv.org/abs/2510.05617", code: "https://github.com/instadeepai/InstaGeo-E2E-Geospatial-ML" }
+
+  - title: Towards Global City-Level Air Quality Monitoring
+    authors: [Iffanice Houndayi, Ibrahim Salihu Yusuf, Rym Oualha, Mohamed Aziz Chérif, Arnu Pretorius]
+    venue: Preprint
+    year: 2025
+    kind: preprint
+    links: { doi: "https://doi.org/10.13140/rg.2.2.13843.23840" }
+
+  - title: Training Neural Networks for Policy Adaptation
+    authors: [Thomas D. Barrett, et al.] # CHECK: full inventor list
+    venue: US Patent Application 18/772,900
+    year: 2025
+    kind: patent
+
+  - title: Dispelling the Mirage of Progress in Offline MARL through Standardised Baselines and Evaluation
+    authors: [Claude Formanek, Callum Rhys Tilbury, Louise Beyers, Jonathan Shock, Arnu Pretorius]
+    venue: NeurIPS Datasets & Benchmarks
+    year: 2024
+    kind: conference
+    links: { arxiv: "https://arxiv.org/abs/2406.09068", code: "https://github.com/instadeepai/og-marl" }
+
+  - title: Should we be going MAD? A Look at Multi-Agent Debate Strategies for LLMs
+    authors: [Andries Smit, Paul Duckworth, Nathan Grinsztajn, Thomas D. Barrett, Arnu Pretorius]
+    venue: ICML
+    year: 2024
+    kind: conference
+    selected: 5
+    links: { arxiv: "https://arxiv.org/abs/2311.17371" }
+
+  - title: "Jumanji: a Diverse Suite of Scalable Reinforcement Learning Environments in JAX"
+    authors: [Clément Bonnet, Daniel Luo, Donal Byrne, Shikha Surana, Sasha Abramowitz, Paul Duckworth, Vincent Coyette, Laurence I. Midgley, Elshadai Tegegn, Tristan Kalloniatis, Omayma Mahjoub, Matthew Macfarlane, Andries Smit, Nathan Grinsztajn, Raphaël Boige, Cemlyn N. Waters, Mohamed A. Mimouni, Ulrich Mbou Sob, Ruan de Kock, Siddarth Singh, Daniel Furelos-Blanco, Victor Le, Arnu Pretorius, Alexandre Laterre]
+    venue: ICLR
+    year: 2024
+    kind: conference
+    links: { arxiv: "https://arxiv.org/abs/2306.09884", code: "https://github.com/instadeepai/jumanji" }
+
+  - title: Putting Data at the Centre of Offline Multi-Agent Reinforcement Learning
+    authors: [Claude Formanek, Louise Beyers, Callum Rhys Tilbury, Jonathan Shock, Arnu Pretorius]
+    venue: arXiv preprint
+    year: 2024
+    kind: preprint
+    links: { arxiv: "https://arxiv.org/abs/2409.12001" }
+
+  - title: Coordination Failure in Cooperative Offline MARL
+    authors: [Callum Rhys Tilbury, Claude Formanek, Louise Beyers, Jonathan Shock, Arnu Pretorius]
+    venue: ARLET Workshop, ICML
+    year: 2024
+    kind: workshop
+    links: { arxiv: "https://arxiv.org/abs/2407.01343" }
+
+  - title: Generative Model for Small Molecules with Latent Space RL Fine-Tuning to Protein Targets
+    authors: [Ulrich Mbou Sob, Qiulin Li, Miguel Arbesú, Oliver Bent, Andries Smit, Arnu Pretorius]
+    venue: Workshop on Accessible and Efficient Foundation Models for Biological Discovery, ICML
+    year: 2024
+    kind: workshop
+    links: { arxiv: "https://arxiv.org/abs/2407.13780" }
+
+  - title: A Geospatial Approach to Predicting Desert Locust Breeding Grounds in Africa
+    authors: [Ibrahim Salihu Yusuf, Mukhtar Opeyemi Yusuf, Kobby Panford-Quainoo, Arnu Pretorius]
+    venue: arXiv preprint
+    year: 2024
+    kind: preprint
+    links: { arxiv: "https://arxiv.org/abs/2403.06860" }
+
+  - title: Combinatorial Optimization with Policy Adaptation using Latent Space Search
+    authors: [Félix Chalumeau, Shikha Surana, Clément Bonnet, Nathan Grinsztajn, Arnu Pretorius, Alexandre Laterre, Thomas D. Barrett]
+    venue: NeurIPS
+    year: 2023
+    kind: conference
+    links: { arxiv: "https://arxiv.org/abs/2311.13569" }
+
+  - title: Nonparametric Boundary Geometry in Physics Informed Deep Learning
+    authors: [Scott Cameron, Arnu Pretorius, Stephen Roberts]
+    venue: NeurIPS
+    year: 2023
+    kind: conference
+
+  - title: Scaling Multi-Agent Reinforcement Learning to Full 11 versus 11 Simulated Robotic Football
+    authors: [Andries Smit, Herman A. Engelbrecht, Willie Brink, Arnu Pretorius]
+    venue: Autonomous Agents and Multi-Agent Systems (JAAMAS)
+    year: 2023
+    kind: journal
+    links: { doi: "https://doi.org/10.1007/s10458-023-09603-y" }
+
+  - title: "Off-the-Grid MARL: Datasets and Baselines for Offline Multi-Agent Reinforcement Learning"
+    authors: [Claude Formanek, Asad Jeewa, Jonathan Shock, Arnu Pretorius]
+    venue: AAMAS (extended abstract)
+    year: 2023
+    kind: conference
+    links: { arxiv: "https://arxiv.org/abs/2302.00521", code: "https://github.com/instadeepai/og-marl" }
+
+  - title: "Selective Reincarnation: Offline-to-Online Multi-Agent Reinforcement Learning"
+    authors: [Claude Formanek, Callum Rhys Tilbury, Jonathan Shock, Kale-ab Tessera, Arnu Pretorius]
+    venue: Reincarnating RL Workshop, ICLR (oral)
+    year: 2023
+    kind: workshop
+    links: { arxiv: "https://arxiv.org/abs/2304.00977" }
+
+  - title: Generalisable Agents for Neural Network Optimisation
+    authors: [Kale-ab Tessera, Callum Rhys Tilbury, Sasha Abramowitz, Ruan de Kock, Omayma Mahjoub, Benjamin Rosman, Sara Hooker, Arnu Pretorius]
+    venue: WANT and OPT Workshops, NeurIPS
+    year: 2023
+    kind: workshop
+    links: { arxiv: "https://arxiv.org/abs/2311.18598" }
+
+  - title: How much can change in a year? Revisiting Evaluation in Multi-Agent Reinforcement Learning
+    authors: [Siddarth Singh, Omayma Mahjoub, Ruan de Kock, Wiem Khlifi, Abidine Vall, Kale-ab Tessera, Arnu Pretorius]
+    venue: XAI4DRL Workshop, AAAI
+    year: 2023
+    kind: workshop
+    links: { arxiv: "https://arxiv.org/abs/2312.08463" }
+
+  - title: Efficiently Quantifying Individual Agent Importance in Cooperative MARL
+    authors: [Omayma Mahjoub, Ruan de Kock, Siddarth Singh, Wiem Khlifi, Abidine Vall, Kale-ab Tessera, Arnu Pretorius]
+    venue: XAI4DRL Workshop, AAAI
+    year: 2023
+    kind: workshop
+    links: { arxiv: "https://arxiv.org/abs/2312.08466" }
+
+  - title: On Diagnostics for Understanding Agent Training Behaviour in Cooperative MARL
+    authors: [Wiem Khlifi, Siddarth Singh, Omayma Mahjoub, Ruan de Kock, Abidine Vall, Rihab Gorsane, Arnu Pretorius]
+    venue: XAI4DRL Workshop, AAAI
+    year: 2023
+    kind: workshop
+    links: { arxiv: "https://arxiv.org/abs/2312.08468" }
+
+  - title: Offline RL for Generative Design of Protein Binders
+    authors: [Denis Tarasov, Ulrich Mbou Sob, Miguel Arbesú, Nima Hamidi Siboni, Sébastien Boyer, Marcin J. Skwark, Andries Smit, Oliver Bent, Arnu Pretorius]
+    venue: bioRxiv preprint
+    year: 2023
+    kind: preprint
+    links: { doi: "https://doi.org/10.1101/2023.11.29.569328" }
+
+  - title: Towards a Standardised Performance Evaluation Protocol for Cooperative MARL
+    authors: [Rihab Gorsane, Omayma Mahjoub, Ruan de Kock, Roland Dubb, Siddarth Singh, Arnu Pretorius]
+    venue: NeurIPS
+    year: 2022
+    kind: conference
+    links: { arxiv: "https://arxiv.org/abs/2209.10485" }
+
+  - title: Universally Expressive Communication in Multi-Agent Reinforcement Learning
+    authors: [Matthew Morris, Thomas D. Barrett, Arnu Pretorius]
+    venue: NeurIPS
+    year: 2022
+    kind: conference
+    links: { arxiv: "https://arxiv.org/abs/2206.06758" }
+
+  - title: "Robust and Scalable SDE Learning: A Functional Perspective"
+    authors: [Scott Cameron, Tyron Cameron, Arnu Pretorius, Stephen Roberts]
+    venue: ICLR
+    year: 2022
+    kind: conference
+    links: { arxiv: "https://arxiv.org/abs/2110.05167" }
+
+  - title: "Causal Multi-Agent Reinforcement Learning: Review and Open Problems"
+    authors: [St John Grimbly, Jonathan Shock, Arnu Pretorius]
+    venue: Cooperative AI Workshop, NeurIPS
+    year: 2021
+    kind: workshop
+    links: { arxiv: "https://arxiv.org/abs/2111.06721" }
+
+  - title: On Pseudo-Absence Generation and Machine Learning for Locust Breeding Ground Prediction in Africa
+    authors: [Ibrahim Salihu Yusuf, Kale-ab Tessera, Thomas Tumiel, Zohra Slim, Amine Kerkeni, Sella Nevo, Arnu Pretorius]
+    venue: AI+HADR Workshop, NeurIPS
+    year: 2021
+    kind: workshop
+    links: { arxiv: "https://arxiv.org/abs/2111.03904" }
+
+  - title: Towards Learning to Speak and Hear Through Multi-Agent Communication over a Continuous Acoustic Channel
+    authors: [Kevin Eloff, Okko Räsänen, Herman A. Engelbrecht, Arnu Pretorius, Herman Kamper]
+    venue: arXiv preprint
+    year: 2021
+    kind: preprint
+    links: { arxiv: "https://arxiv.org/abs/2111.02827" }
+
+  - title: "Mava: a Research Library for Distributed Multi-Agent Reinforcement Learning in JAX"
+    authors: [Ruan de Kock, Omayma Mahjoub, Sasha Abramowitz, Wiem Khlifi, Callum Rhys Tilbury, Claude Formanek, Andries Smit, Arnu Pretorius]
+    venue: arXiv preprint
+    year: 2021
+    kind: preprint
+    links: { arxiv: "https://arxiv.org/abs/2107.01460", code: "https://github.com/instadeepai/Mava" }
+
+  - title: A Game-Theoretic Analysis of Networked System Control for Common-Pool Resource Management using Multi-Agent Reinforcement Learning
+    authors: [Arnu Pretorius, Scott Cameron, Elan van Biljon, Tom Makkink, Shahil Mawjee, Jeremy du Plessis, Jonathan Shock, Alexandre Laterre, Karim Beguir]
+    venue: NeurIPS
+    year: 2020
+    kind: conference
+    links: { arxiv: "https://arxiv.org/abs/2010.07777" }
+
+  - title: On Optimal Transformer Depth for Low-Resource Language Translation
+    authors: [Elan van Biljon, Arnu Pretorius, Julia Kreutzer]
+    venue: AfricaNLP Workshop, ICLR
+    year: 2020
+    kind: workshop
+    links: { arxiv: "https://arxiv.org/abs/2004.04418" }
+
+  - title: If Dropout Limits Trainable Depth, Does Critical Initialisation Still Matter? A Large-Scale Statistical Analysis on ReLU Networks
+    authors: [Arnu Pretorius, Elan van Biljon, Benjamin van Niekerk, Ryan Eloff, Matthew Reynard, Steve James, Benjamin Rosman, Herman Kamper, Steve Kroon]
+    venue: Pattern Recognition Letters
+    year: 2020
+    kind: journal
+    links: { arxiv: "https://arxiv.org/abs/1910.05725", doi: "https://doi.org/10.1016/j.patrec.2020.06.025" }
+
+  - title: On the Expected Behaviour of Noise Regularised Deep Neural Networks as Gaussian Processes
+    authors: [Arnu Pretorius, Herman Kamper, Steve Kroon]
+    venue: Pattern Recognition Letters
+    year: 2020
+    kind: journal
+    links: { arxiv: "https://arxiv.org/abs/1910.05563", doi: "https://doi.org/10.1016/j.patrec.2020.06.027" }
+
+  - title: Learning to Communicate through Imagination with Model-Based Deep Multi-Agent Reinforcement Learning
+    authors: [Arnu Pretorius, Scott Cameron, Andries Smit, Elan van Biljon, Lawrence Francis, Femi Azeez, Alexandre Laterre, Karim Beguir]
+    venue: Preprint
+    year: 2020
+    kind: preprint
+
+  - title: Unsupervised Acoustic Unit Discovery for Speech Synthesis Using Discrete Latent-Variable Neural Networks
+    authors: [Ryan Eloff, André Nortje, Benjamin van Niekerk, Avashna Govender, Leanne Nortje, Arnu Pretorius, Elan van Biljon, Ewald van der Westhuizen, Lisa van Staden, Herman Kamper]
+    venue: Interspeech
+    year: 2019
+    kind: conference
+    links: { arxiv: "https://arxiv.org/abs/1904.07556" }
+
+  - title: Stabilising Priors for Robust Bayesian Deep Learning
+    authors: [Felix McGregor, Arnu Pretorius, Johan du Preez, Steve Kroon]
+    venue: Bayesian Deep Learning Workshop, NeurIPS
+    year: 2019
+    kind: workshop
+    links: { arxiv: "https://arxiv.org/abs/1910.10386" }
+
+  - title: "On Noise Regularised Neural Networks: Initialisation, Learning and Inference"
+    authors: [Arnu Pretorius]
+    venue: PhD thesis, Stellenbosch University
+    year: 2019
+    kind: thesis
+    links: { pdf: "https://scholar.sun.ac.za/items/10537874-9776-49da-aa55-b3b940e33499/full" }
+
+  - title: Critical Initialisation for Deep Signal Propagation in Noisy Rectifier Neural Networks
+    authors: [Arnu Pretorius, Elan van Biljon, Steve Kroon, Herman Kamper]
+    venue: NeurIPS
+    year: 2018
+    kind: conference
+    links: { arxiv: "https://arxiv.org/abs/1811.00293", code: "https://github.com/arnupretorius/noisysignalprop_neurips2018" }
+
+  - title: Learning Dynamics of Linear Denoising Autoencoders
+    authors: [Arnu Pretorius, Steve Kroon, Herman Kamper]
+    venue: ICML
+    year: 2018
+    kind: conference
+    links: { arxiv: "https://arxiv.org/abs/1806.05413", code: "https://github.com/arnupretorius/lindaedynamics_icml2018" }
+
+  - title: A Meta-Analysis of Research in Random Forests for Classification
+    authors: [Arnu Pretorius, Surette Bierman, Sarel J. Steel]
+    venue: PRASA-RobMech
+    year: 2016
+    kind: conference
+    links: { doi: "https://doi.org/10.1109/RoboMech.2016.7813171", code: "https://github.com/arnupretorius/RFResearchMetaAnalysis" }
+
+  - title: A Bias-Variance Analysis of Ensemble Learning for Classification
+    authors: [Arnu Pretorius, Surette Bierman, Sarel J. Steel]
+    venue: South African Statistical Association (SASA)
+    year: 2016
+    kind: conference
+
+  - title: "Human Decision Making and Artificial Intelligence: A Comparison in the Domain of Sports Prediction"
+    authors: [Arnu Pretorius, Douglas A. Parry]
+    venue: SAICSIT
+    year: 2016
+    kind: conference
+    links: { doi: "https://doi.org/10.1145/2987491.2987493", code: "https://github.com/arnupretorius/RWCPrediction" }
+
+  - title: Advances in Random Forests with Application to Classification
+    authors: [Arnu Pretorius]
+    venue: MCom thesis, Stellenbosch University
+    year: 2016
+    kind: thesis

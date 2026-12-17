@@ -1,0 +1,171 @@
+---
+// Interactive: three searchers race through the MIU space towards the same
+// target. One looks blindly, step by step outwards; two are steered by an
+// "intuition" about which strings are closer to the target. The map shows
+// every string each of them looked at.
+const targets = ['MUII', 'MUUI', 'MUIUUI', 'MU'];
+const walkers = [
+  { key: 'blind', name: 'blind search' },
+  { key: 'rough', name: 'rough intuition' },
+  { key: 'sharp', name: 'sharper intuition' },
+];
+---
+<figure class="widget race">
+  <div class="race-top">
+    <div>
+      <span class="label">target</span>
+      <div class="chips" role="group" aria-label="Choose a target">
+        {targets.map((t) => <button type="button" class="chip" data-target={t}>{t}</button>)}
+      </div>
+    </div>
+    <div class="chips"><button type="button" class="chip go" data-go>▶ race</button></div>
+  </div>
+  <ul class="walkers">
+    {walkers.map((w) => (
+      <li data-walker={w.key}>
+        <span class="name"><i class="swatch" aria-hidden="true"></i>{w.name}</span>
+        <span class="bar"><span></span></span>
+        <output class="count">–</output>
+        <span class="label label--case result"></span>
+      </li>
+    ))}
+  </ul>
+  <div class="race-bottom">
+    <div>
+      <canvas class="pixelated map" width="40" height="40" role="img" aria-label="Every word each searcher looked at"></canvas>
+      <p class="label label--case map-cap">number of I's → · number of U's ↓</p>
+    </div>
+    <div>
+      <span class="label">the sharper searcher's chain of steps</span>
+      <p class="chain" data-chain>press race</p>
+    </div>
+  </div>
+  <figcaption>
+    Each searcher must reach the target from MI using only the four rules. The blind one checks
+    every word one step away, then every word two steps away, and so on (it gives up after
+    half a million). The other two always look next at whichever word their intuition rates as
+    closest. The map plots every word each one looked at, placed by how many I's and U's it has.
+  </figcaption>
+</figure>
+
+<style>
+  .race-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem; }
+  .walkers { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; gap: 0.8rem; }
+  .walkers li { display: grid; grid-template-columns: 11rem 1fr 8rem; gap: 0.3rem 1rem; align-items: center; }
+  .walkers li + li { margin: 0; }
+  .walkers li::marker { content: none; }
+  .walkers .name { font-size: 1.0625rem; display: flex; align-items: center; gap: 0.6rem; }
+  .swatch { display: inline-block; width: 10px; height: 10px; }
+  [data-walker='blind'] .swatch, [data-walker='blind'] .bar span { background: var(--muted); }
+  [data-walker='rough'] .swatch, [data-walker='rough'] .bar span { background: var(--moss); }
+  [data-walker='sharp'] .swatch, [data-walker='sharp'] .bar span { background: var(--gold); }
+  .bar { display: block; height: 14px; }
+  .bar span { display: block; height: 100%; width: 0; transition: width 0.1s steps(4); }
+  .count { font: var(--t-small)/1 var(--pixel); text-align: right; color: var(--fg); }
+  .result { grid-column: 2 / -1; }
+  .race-bottom { display: grid; grid-template-columns: auto 1fr; gap: 2rem; margin-top: 1.75rem; align-items: start; }
+  .map { width: 240px; height: 240px; background: var(--bg); }
+  .map-cap { margin: 0.5rem 0 0; }
+  .chain { margin: 0.4rem 0 0; font: var(--t-label)/1.8 var(--pixel); color: var(--muted); word-break: break-all; }
+  @media (max-width: 40rem) {
+    .walkers li { grid-template-columns: 1fr auto; }
+    .walkers .bar { grid-column: 1 / -1; grid-row: 2; }
+    .result { grid-column: 1 / -1; }
+    .race-bottom { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+  import { blindSearch, guidedSearch, count, GRID, type SearchResult } from '../../scripts/miu';
+  import { palette, onThemeChange } from '../../scripts/sunflower';
+
+  const LIMIT = 500_000;
+  const fmt = (n: number) => n.toLocaleString('en-GB');
+
+  for (const fig of document.querySelectorAll<HTMLElement>('.race')) {
+    const map = fig.querySelector<HTMLCanvasElement>('canvas.map')!.getContext('2d')!;
+    const chain = fig.querySelector('[data-chain]')!;
+    const targetChips = [...fig.querySelectorAll<HTMLButtonElement>('[data-target]')];
+    const row = (k: string) => fig.querySelector<HTMLElement>(`[data-walker="${k}"]`)!;
+    let target = 'MUUI';
+    let racing = false;
+    let results: Record<string, SearchResult | undefined> = {};
+
+    const setRow = (k: string, looked: number, text = '') => {
+      const r = row(k);
+      r.querySelector('.count')!.textContent = looked ? fmt(looked) : '–';
+      r.querySelector<HTMLElement>('.bar span')!.style.width = `${(Math.log10(Math.max(looked, 1)) / Math.log10(LIMIT)) * 100}%`;
+      r.querySelector('.result')!.textContent = text;
+    };
+    const describe = (res: SearchResult) =>
+      res.found ? `found ${target} in ${res.steps} steps after looking at ${fmt(res.looked)} words` : `gave up after looking at ${fmt(res.looked)} words`;
+
+    const drawMap = () => {
+      const col = palette();
+      map.clearRect(0, 0, GRID, GRID);
+      const plot = (hist: Uint32Array | undefined, colour: string) => {
+        if (!hist) return;
+        map.fillStyle = colour;
+        for (let u = 0; u < GRID; u++) for (let i = 0; i < GRID; i++) if (hist[u * GRID + i]) map.fillRect(i, u, 1, 1);
+      };
+      plot(results.blind?.hist, col.faint);
+      plot(results.rough?.hist, col.moss);
+      plot(results.sharp?.hist, col.gold);
+      const path = results.sharp?.path ?? [];
+      map.fillStyle = col.fg;
+      for (const s of path) map.fillRect(Math.min(GRID - 1, count(s, 'I')), Math.min(GRID - 1, count(s, 'U')), 1, 1);
+    };
+
+    const race = () => {
+      if (racing) return;
+      racing = true;
+      results = {};
+      ['blind', 'rough', 'sharp'].forEach((k) => setRow(k, 0, 'searching…'));
+      chain.textContent = '…';
+      drawMap();
+      // the guided searchers are quick; run them first
+      setTimeout(() => {
+        for (const k of ['sharp', 'rough'] as const) {
+          const res = guidedSearch(target, k, { limit: 100_000 });
+          results[k] = res;
+          setRow(k, res.looked, describe(res));
+        }
+        const sharp = results.sharp!;
+        chain.textContent = sharp.found ? sharp.path.join(' → ') : 'no chain found';
+        drawMap();
+        // then let the blind searcher grind, a slice at a time
+        const it = blindSearch(target, { limit: LIMIT });
+        const work = () => {
+          const t0 = performance.now();
+          let next = it.next();
+          while (!next.done && performance.now() - t0 < 14) next = it.next();
+          if (next.done) {
+            results.blind = next.value;
+            setRow('blind', next.value.looked, describe(next.value));
+            drawMap();
+            racing = false;
+            return;
+          }
+          setRow('blind', next.value, 'searching…');
+          requestAnimationFrame(work);
+        };
+        // (always in slices, even with reduced motion, so the page never freezes)
+        requestAnimationFrame(work);
+      }, 30);
+    };
+
+    targetChips.forEach((c) => c.addEventListener('click', () => {
+      if (racing) return;
+      target = c.dataset.target!;
+      targetChips.forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
+      results = {};
+      ['blind', 'rough', 'sharp'].forEach((k) => setRow(k, 0));
+      chain.textContent = 'press race';
+      drawMap();
+    }));
+    fig.querySelector('[data-go]')!.addEventListener('click', race);
+    onThemeChange(drawMap);
+    targetChips.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.target === target)));
+    drawMap();
+  }
+</script>

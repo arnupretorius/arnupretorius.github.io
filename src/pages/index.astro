@@ -1,0 +1,74 @@
+---
+import { Picture } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Iris from '../components/Iris.astro';
+import SectionTitle from '../components/SectionTitle.astro';
+import Publication from '../components/Publication.astro';
+import { cv, selectedPublications, selectedSoftware } from '../lib/cv';
+import { getPosts, formatDate } from '../lib/posts';
+import headshot from '../assets/headshot.jpg';
+
+const posts = (await getPosts()).slice(0, 5);
+---
+<Base>
+  <section class="hero">
+    <div>
+      <h1 class="name">{cv.name}</h1>
+      <p class="tagline">{cv.tagline}</p>
+    </div>
+    <Iris />
+  </section>
+
+  <section class="profile">
+    <div class="portrait">
+      <Picture
+        src={headshot}
+        formats={['avif', 'webp']}
+        widths={[220, 440, 660]}
+        sizes="(max-width: 48rem) 160px, 220px"
+        alt={`Photo of ${cv.name}`}
+        loading="eager"
+      />
+    </div>
+    <div>
+      <p class="home-bio lede">{cv.summary}</p>
+      <ul class="inline-links" aria-label="Links">
+        <li><a href="/cv/">cv</a></li>
+        {cv.links.map((l) => <li><a href={l.url}>{l.label.toLowerCase()}</a></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="selected">
+    <SectionTitle n={1} id="selected">selected papers</SectionTitle>
+    <ul class="list">
+      {selectedPublications.map((p) => <li><Publication pub={p} showAuthors={false} /></li>)}
+    </ul>
+    <p class="label" style="margin-top:1.5rem"><a href="/cv/#publications">all publications →</a></p>
+  </section>
+
+  <section class="section" aria-labelledby="software">
+    <SectionTitle n={1} id="software">selected software</SectionTitle>
+    <ul class="list">
+      {selectedSoftware.map((s) => (
+        <li>
+          <a class="title" href={s.url}>{s.name}</a>
+          <span class="meta muted">{s.blurb}</span>
+        </li>
+      ))}
+    </ul>
+    <p class="label" style="margin-top:1.5rem"><a href="/cv/#software">all software →</a></p>
+  </section>
+
+  <section class="section" aria-labelledby="writing">
+    <SectionTitle n={2} id="writing">writing</SectionTitle>
+    <ul class="list post-list">
+      {posts.map((post) => (
+        <li>
+          <a class="title" href={`/blog/${post.id}/`}>{post.data.title}</a>
+          <time class="label meta" datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Base>

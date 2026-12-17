@@ -1,0 +1,144 @@
+---
+// Interactive: a toy evolutionary search over sunflowers. The only "gene" is
+// the divergence angle; a sunflower scores higher the more evenly its seeds
+// are spaced (the closest pair of seeds is as far apart as possible). The
+// landscape of scores across every angle is drawn above; an explorer starts
+// wherever the reader clicks and evolves by mutation and selection.
+---
+<figure class="widget search">
+  <div class="landscape-wrap">
+    <span class="label axis-l">evenness of packing</span>
+    <canvas class="pixelated landscape" width="180" height="48" role="img" aria-label="How evenly seeds pack for every angle from 0° to 180°; click to start a search there"></canvas>
+    <div class="ticks label"><span>0°</span><span>45°</span><span>90°</span><span>135°</span><span>180°</span></div>
+  </div>
+  <div class="search-row">
+    <canvas class="pixelated sf" width="73" height="73" aria-hidden="true"></canvas>
+    <div class="widget-controls">
+      <div class="readout">
+        <span class="label">angle gene</span>
+        <output class="big" data-angle>–</output>
+        <span class="label label--case" data-status>click the landscape to drop an explorer</span>
+      </div>
+      <div class="chips"><button type="button" class="chip" data-random>drop one at random</button></div>
+    </div>
+  </div>
+  <figcaption>
+    Top: every possible angle, scored by how evenly it packs 200 seeds. Click anywhere to start
+    a population there: each generation, eight mutants try nearby angles and the best one
+    survives. Searches that start near 137.5° usually climb its peak, the tallest; from a random
+    start, most settle on one of the lower peaks instead.
+  </figcaption>
+</figure>
+
+<style>
+  .landscape-wrap { display: grid; gap: 0.4rem; }
+  .landscape { width: 100%; max-width: 720px; height: auto; aspect-ratio: 180 / 48; cursor: crosshair; }
+  .ticks { display: flex; justify-content: space-between; max-width: 720px; }
+  .search-row { display: grid; grid-template-columns: auto 1fr; gap: 2rem; align-items: center; margin-top: 1.6rem; }
+  .search .sf { width: 219px; height: 219px; }
+  @media (max-width: 30rem) {
+    .search-row { grid-template-columns: 1fr; }
+    .search .sf { width: 146px; height: 146px; }
+  }
+</style>
+
+<script>
+  import { GOLDEN, palette, drawSunflower, onThemeChange, reduceMotion, onFirstVisible } from '../../scripts/sunflower';
+
+  const SEEDS = 200;
+  const W = 180, H = 48;
+  const GENERATIONS = 60;
+  const SIGMA = 6; // typical size of a mutation, in degrees
+
+  /** Distance between the closest pair of seeds in Vogel's model. */
+  function evenness(angle: number) {
+    const xs = new Float64Array(SEEDS), ys = new Float64Array(SEEDS);
+    for (let k = 1; k <= SEEDS; k++) {
+      const r = Math.sqrt(k), t = (k * angle * Math.PI) / 180;
+      xs[k - 1] = r * Math.cos(t); ys[k - 1] = r * Math.sin(t);
+    }
+    let m = Infinity;
+    for (let i = 0; i < SEEDS; i++) for (let j = i + 1; j < SEEDS; j++) {
+      const d = (xs[i] - xs[j]) ** 2 + (ys[i] - ys[j]) ** 2;
+      if (d < m) m = d;
+    }
+    return Math.sqrt(m);
+  }
+  const gauss = () => Math.sqrt(-2 * Math.log(Math.random() + 1e-12)) * Math.cos(2 * Math.PI * Math.random());
+
+  // the landscape: best score within each 1° column, sampled every 0.1°.
+  // Computed lazily, the first time a figure scrolls into view.
+  const best = evenness(GOLDEN);
+  let columns: number[] | null = null;
+  const landscape = () =>
+    (columns ??= Array.from({ length: W }, (_, x) => {
+      let m = 0;
+      for (let s = 0; s < 10; s++) m = Math.max(m, evenness(x + s / 10));
+      return m / best;
+    }));
+
+  for (const fig of document.querySelectorAll<HTMLElement>('.search')) {
+    const land = fig.querySelector<HTMLCanvasElement>('canvas.landscape')!;
+    const lctx = land.getContext('2d')!;
+    const sf = fig.querySelector<HTMLCanvasElement>('canvas.sf')!.getContext('2d')!;
+    const angleOut = fig.querySelector('[data-angle]')!;
+    const status = fig.querySelector('[data-status]')!;
+    let trail: [number, number][] = []; // [angle, score] for each generation
+    let timer = 0;
+
+    const y = (v: number) => Math.round((1 - Math.min(1, v)) * (H - 1));
+    const draw = () => {
+      const col = palette();
+      lctx.clearRect(0, 0, W, H);
+      lctx.fillStyle = col.faint;
+      if (columns) columns.forEach((v, x) => lctx.fillRect(x, y(v), 1, H - y(v)));
+      lctx.fillStyle = col.gold;
+      lctx.fillRect(Math.round(GOLDEN), 0, 1, 2);
+      lctx.fillStyle = col.moss;
+      trail.forEach(([a, f]) => lctx.fillRect(Math.min(W - 1, Math.floor(a)), y(f / best), 1, 1));
+      const [a, fa] = trail[trail.length - 1] ?? [];
+      if (a !== undefined) {
+        lctx.fillStyle = col.fg;
+        lctx.fillRect(Math.min(W - 2, Math.floor(a)) - 1, y(fa! / best) - 3, 3, 3);
+        drawSunflower(sf, 73, { angle: a, c: 1.3, hole: 3, color: (_k, r, R) => (r < R * 0.62 ? col.gold : col.moss) });
+      }
+    };
+
+    const describe = (a: number) => {
+      if (Math.abs(a - GOLDEN) < 0.15) return 'reached the golden angle, the tallest peak';
+      if (Math.abs(a - 99.5) < 0.2) return 'stuck on the second-tallest peak, near 99.5°';
+      return `stuck on a lower peak near ${a.toFixed(1)}°`;
+    };
+
+    const run = (start: number) => {
+      clearInterval(timer);
+      landscape();
+      let a = start, f = evenness(a), gen = 0;
+      trail = [[a, f]];
+      const step = () => {
+        for (let c = 0; c < 8; c++) {
+          const b = Math.min(180, Math.max(0, a + SIGMA * gauss()));
+          const fb = evenness(b);
+          if (fb > f) { f = fb; a = b; }
+        }
+        trail.push([a, f]);
+        gen++;
+        angleOut.textContent = `${a.toFixed(2)}°`;
+        status.textContent = gen < GENERATIONS ? `generation ${gen}` : `after ${GENERATIONS} generations: ${describe(a)}`;
+      };
+      angleOut.textContent = `${a.toFixed(2)}°`;
+      if (reduceMotion()) { while (gen < GENERATIONS) step(); draw(); return; }
+      timer = window.setInterval(() => { step(); draw(); if (gen >= GENERATIONS) clearInterval(timer); }, 90);
+      draw();
+    };
+
+    land.addEventListener('click', (e) => {
+      const rect = land.getBoundingClientRect();
+      run(((e.clientX - rect.left) / rect.width) * 180);
+    });
+    fig.querySelector('[data-random]')!.addEventListener('click', () => run(30 + Math.random() * 150));
+    onThemeChange(draw);
+    draw();
+    onFirstVisible(fig, () => run(130));
+  }
+</script>

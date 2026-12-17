@@ -1,0 +1,180 @@
+---
+// Interactive: a Douady–Couder-style growth model. Each new bud appears on the
+// rim of the growing tip wherever it is least crowded by the buds already there
+// (each pushes with a 1/d³ "repulsion"), then everything drifts outward.
+// Nothing in the code mentions the golden angle.
+---
+<figure class="widget growth">
+  <div class="growth-grid">
+    <div>
+      <canvas class="pixelated apex" width="97" height="97" role="img" aria-label="Buds forming at the growing tip, seen from above"></canvas>
+      <p class="label label--case growth-cap">the tip from above; older buds further out</p>
+    </div>
+    <div>
+      <div class="plot-wrap">
+        <span class="label axis top">180°</span>
+        <span class="label axis gold" data-golden>137.5°</span>
+        <span class="label axis bottom">90°</span>
+        <canvas class="pixelated plot" width="120" height="60" role="img" aria-label="Angle between successive buds over time"></canvas>
+      </div>
+      <p class="label label--case growth-cap">angle between each new bud and the last</p>
+      <div class="readout growth-readout">
+        <output class="big" data-angle>180.0°</output>
+        <span class="label label--case" data-count>bud 0</span>
+      </div>
+      <div class="chips"><button type="button" class="chip" data-replay>↺ grow again</button></div>
+    </div>
+  </div>
+  <figcaption>
+    Each new bud appears on the rim wherever its older neighbours crowd it least, and then
+    everything grows outward. At first the tip grows a lot between buds, so a newcomer only
+    feels the bud just before it and lands opposite, at 180°. As buds start arriving faster
+    than the tip grows, each newcomer has to dodge several older buds at once. The angle breaks
+    away from 180° and settles around 137.5°, wobbling ever closer to it.
+  </figcaption>
+</figure>
+
+<style>
+  .growth-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+  .apex { width: 291px; height: 291px; }
+  .plot-wrap { position: relative; padding-left: 4.2rem; }
+  .plot { width: 360px; height: 180px; }
+  .axis { position: absolute; left: 0; line-height: 1; }
+  .axis.top { top: 0; }
+  .axis.bottom { bottom: 0; }
+  .axis.gold { color: var(--gold); }
+  .growth-cap { margin: 0.5rem 0 0; }
+  .plot-wrap + .growth-cap { padding-left: 4.2rem; }
+  .growth-readout { margin-top: 1.25rem; }
+  @media (max-width: 52rem) {
+    .growth-grid { grid-template-columns: 1fr; }
+    .plot { width: 240px; height: 120px; }
+  }
+</style>
+
+<script>
+  import { GOLDEN, palette, reduceMotion, onFirstVisible, onThemeChange } from '../../scripts/sunflower';
+
+  const STEPS = 260;         // buds to grow
+  const G0 = 1.2;            // early on, buds are big relative to the tip…
+  const G1 = 0.12;           // …later, small: G = log growth of the tip per bud
+  const WINDOW = 60;         // how many recent buds push on a newcomer
+  const CANDIDATES = 1440;   // positions tried around the rim (every 0.25°)
+  const N = 97;              // apex canvas size
+  const L = 36;              // show buds whose log-radius is at most L
+  const PW = 120, PH = 60;   // plot canvas size
+
+  const cand = Array.from({ length: CANDIDATES }, (_, i) => (i / CANDIDATES) * 2 * Math.PI);
+  const cx = cand.map(Math.cos);
+  const cy = cand.map(Math.sin);
+
+  function* grow() {
+    const r: number[] = [1];
+    const a: number[] = [0];
+    for (let n = 0; n < STEPS; n++) {
+      const G = G0 * (G1 / G0) ** (n / (STEPS - 1));
+      const mu = Math.exp(G);
+      for (let i = 0; i < r.length; i++) r[i] *= mu;
+      let best = 0;
+      let bestE = Infinity;
+      const from = Math.max(0, r.length - WINDOW);
+      for (let c = 0; c < CANDIDATES; c++) {
+        let E = 0;
+        for (let i = from; i < r.length; i++) {
+          const dx = cx[c] - r[i] * Math.cos(a[i]);
+          const dy = cy[c] - r[i] * Math.sin(a[i]);
+          const d2 = dx * dx + dy * dy;
+          E += 1 / (d2 * Math.sqrt(d2));
+        }
+        if (E < bestE) { bestE = E; best = c; }
+      }
+      const prev = a[a.length - 1];
+      r.push(1);
+      a.push(cand[best]);
+      let d = (((cand[best] - prev) * 180) / Math.PI) % 360;
+      if (d < 0) d += 360;
+      yield { r, a, div: Math.min(d, 360 - d), n: n + 1 };
+    }
+  }
+
+  for (const fig of document.querySelectorAll<HTMLElement>('.growth')) {
+    const apex = fig.querySelector<HTMLCanvasElement>('canvas.apex')!.getContext('2d')!;
+    const plot = fig.querySelector<HTMLCanvasElement>('canvas.plot')!.getContext('2d')!;
+    const angleOut = fig.querySelector('[data-angle]')!;
+    const countOut = fig.querySelector('[data-count]')!;
+    const golden = fig.querySelector<HTMLElement>('[data-golden]')!;
+    const y = (deg: number) => Math.round((1 - (deg - 90) / 90) * (PH - 1));
+    golden.style.top = `calc(${(y(GOLDEN) / PH) * 100}% - 0.45em)`;
+
+    let divs: number[] = [];
+    let state: { r: number[]; a: number[] } = { r: [1], a: [0] };
+    let timer = 0;
+
+    const drawApex = () => {
+      const col = palette();
+      apex.clearRect(0, 0, N, N);
+      const mid = (N - 1) / 2;
+      const span = mid - 6;
+      // the rim where new buds form
+      apex.fillStyle = col.faint;
+      for (let t = 0; t < 64; t++) {
+        apex.fillRect(Math.round(mid + 3 * Math.cos(t / 10.2)), Math.round(mid + 3 * Math.sin(t / 10.2)), 1, 1);
+      }
+      const { r, a } = state;
+      for (let i = r.length - 1; i >= 0; i--) {
+        const lr = Math.log(r[i]);
+        if (lr > L) break;
+        // the true distances grow exponentially, so squeeze them (√ of log-radius)
+        // to keep a few hundred buds in view; angles are left untouched
+        const pr = 3 + span * Math.sqrt(lr / L);
+        const size = pr < span * 0.62 ? 1 : 2;
+        apex.fillStyle = i === r.length - 1 ? col.fg : pr < span * 0.62 ? col.gold : col.moss;
+        apex.fillRect(Math.round(mid + pr * Math.cos(a[i]) - size / 2), Math.round(mid + pr * Math.sin(a[i]) - size / 2), size, size);
+      }
+    };
+
+    const drawPlot = () => {
+      const col = palette();
+      plot.clearRect(0, 0, PW, PH);
+      plot.fillStyle = col.faint;
+      plot.fillRect(0, 0, PW, 1);
+      plot.fillRect(0, PH - 1, PW, 1);
+      plot.fillStyle = col.gold;
+      for (let x = 0; x < PW; x += 3) plot.fillRect(x, y(GOLDEN), 1, 1);
+      plot.fillStyle = col.moss;
+      divs.forEach((d, i) => plot.fillRect(Math.floor((i / STEPS) * PW), y(d), 1, 1));
+    };
+
+    const run = () => {
+      clearInterval(timer);
+      divs = [];
+      state = { r: [1], a: [0] };
+      const it = grow();
+      const tick = () => {
+        const next = it.next();
+        if (next.done) { clearInterval(timer); return false; }
+        state = next.value;
+        divs.push(next.value.div);
+        angleOut.textContent = `${next.value.div.toFixed(1)}°`;
+        countOut.textContent = `bud ${next.value.n} of ${STEPS}`;
+        return true;
+      };
+      if (reduceMotion()) {
+        while (tick());
+        drawApex(); drawPlot();
+        return;
+      }
+      timer = window.setInterval(() => { if (tick()) { drawApex(); drawPlot(); } }, 40);
+    };
+
+    fig.querySelector('[data-replay]')!.addEventListener('click', run);
+    onThemeChange(() => { drawApex(); drawPlot(); });
+    drawApex(); drawPlot();
+    onFirstVisible(fig, run);
+  }
+</script>

@@ -1,0 +1,68 @@
+---
+import '../styles/global.css';
+import { getImage } from 'astro:assets';
+import headshot from '../assets/headshot.jpg';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { SITE } from '../lib/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  type?: 'website' | 'article';
+  /** A wide (1200×630) preview picture; defaults to the square headshot. */
+  image?: ImageMetadata;
+  imageAlt?: string;
+}
+const { title, description = SITE.description, type = 'website', image, imageAlt } = Astro.props;
+const fullTitle = title ? `${title} · ${SITE.title}` : SITE.title;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+
+// Link-preview image (Slack, LinkedIn, X, WhatsApp…): a post's own wide picture,
+// or else the square headshot.
+const preview = image
+  ? await getImage({ src: image, width: 1200, height: 630, format: 'png' })
+  : await getImage({ src: headshot, width: 600, height: 600, format: 'jpg', quality: 85 });
+const previewUrl = new URL(preview.src, Astro.site);
+const previewAlt = image ? (imageAlt ?? title ?? SITE.title) : `Photo of ${SITE.author}`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={SITE.author} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/DepartureMono-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.title} · blog`} href="/rss.xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#0e0f0c" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f3efe3" media="(prefers-color-scheme: light)" />
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:title" content={title ?? SITE.title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={previewUrl} />
+    <meta property="og:image:type" content={image ? 'image/png' : 'image/jpeg'} />
+    <meta property="og:image:width" content={image ? '1200' : '600'} />
+    <meta property="og:image:height" content={image ? '630' : '600'} />
+    <meta property="og:image:alt" content={previewAlt} />
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:image" content={previewUrl} />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">skip to content</a>
+    <Header />
+    <main id="main">
+      <div class="wrap">
+        <slot />
+      </div>
+    </main>
+    <Footer />
+  </body>
+</html>

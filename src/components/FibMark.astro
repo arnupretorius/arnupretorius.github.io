@@ -1,0 +1,18 @@
+---
+// The Fibonacci tiling (1 1 2 3 5 8) and its spiral, as pixel art.
+import { fibonacciSpiral, toPath } from '../lib/pixel';
+
+interface Props { u?: number; class?: string }
+const { u = 3, class: cls } = Astro.props;
+const f = fibonacciSpiral(u);
+---
+<svg
+  class:list={['fib', cls]}
+  viewBox={`0 0 ${f.w} ${f.h}`}
+  shape-rendering="crispEdges"
+  aria-hidden="true"
+  focusable="false"
+>
+  <path class="fib-grid" d={toPath(f.outline)} />
+  <path class="fib-arc" d={toPath(f.spiral)} />
+</svg>

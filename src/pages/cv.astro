@@ -1,0 +1,108 @@
+---
+import Base from '../layouts/Base.astro';
+import SectionTitle from '../components/SectionTitle.astro';
+import Publication from '../components/Publication.astro';
+import { cv, span, byYear } from '../lib/cv';
+
+const pubsByYear = byYear(cv.publications);
+const count = cv.publications.filter((p) => p.kind !== 'thesis' && p.kind !== 'patent').length;
+---
+<Base title="CV" description={`Curriculum vitae of ${cv.name}: experience, education and publications.`}>
+  <header class="cv-head">
+    <p class="label">curriculum vitae</p>
+    <h1>{cv.name}</h1>
+    <p class="lede" style="margin:0">{cv.role}, {cv.org}<span class="muted"> · {cv.location}</span></p>
+    <div class="actions no-print">
+      <a class="btn" href="/cv.pdf" download="Arnu-Pretorius-CV.pdf">
+        <svg viewBox="0 0 5 6" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M2 0h1v3H2zM0 2h1v1H0zM4 2h1v1H4zM1 3h3v1H1zM2 4h1v1H2zM0 5h5v1H0z"/></svg>
+        download pdf
+      </a>
+      <ul class="inline-links">
+        {cv.links.map((l) => <li><a href={l.url}>{l.label.toLowerCase()}</a></li>)}
+      </ul>
+    </div>
+  </header>
+
+  <section class="section" aria-labelledby="experience">
+    <SectionTitle n={1} id="experience">experience</SectionTitle>
+    <ol class="rows">
+      {cv.experience.map((e) => (
+        <li class="row">
+          <span class="when label">{span(e.start, e.end)}</span>
+          <div>
+            <p class="what">{e.role} <span class="org">· {e.org}</span></p>
+            {e.place && <p class="detail">{e.place}</p>}
+            {e.notes && <ul>{e.notes.map((n) => <li>{n}</li>)}</ul>}
+          </div>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="section" aria-labelledby="education">
+    <SectionTitle n={1} id="education">education</SectionTitle>
+    <ol class="rows">
+      {cv.education.map((e) => (
+        <li class="row">
+          <span class="when label">{span(e.start, e.end)}</span>
+          <div>
+            <p class="what">{e.degree} <span class="org">· {e.org}</span></p>
+            {e.thesis && (
+              <p class="detail">
+                Thesis: {e.url ? <a href={e.url}><em>{e.thesis}</em></a> : <em>{e.thesis}</em>}
+                {e.advisors && <> · advised by {e.advisors}</>}
+              </p>
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="section" aria-labelledby="publications">
+    <SectionTitle n={2} id="publications">publications</SectionTitle>
+    <p class="muted" style="font-size:1.1875rem">
+      {count} papers, newest first. Citation counts live on{' '}
+      <a href={cv.links.find((l) => l.label === 'Google Scholar')?.url}>Google Scholar</a>.
+    </p>
+    {pubsByYear.map(([year, pubs]) => (
+      <div class="pubs-year row">
+        <span class="when label">{year}</span>
+        <div>{pubs.map((p) => <Publication pub={p} />)}</div>
+      </div>
+    ))}
+  </section>
+
+  <section class="section" aria-labelledby="software">
+    <SectionTitle n={3} id="software">open-source software</SectionTitle>
+    <ul class="rows rows--tight">
+      {cv.software.map((s) => (
+        <li class="row">
+          <span class="when label label--case"><a href={s.url}>{s.name}</a></span>
+          <p class="what">{s.blurb}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="awards">
+    <SectionTitle n={5} id="awards">awards &amp; honours</SectionTitle>
+    <ul class="rows rows--tight">
+      {cv.awards.map((a) => <li class="row"><span class="when label">{a.year}</span><p class="what">{a.what}</p></li>)}
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="talks">
+    <SectionTitle n={8} id="talks">talks &amp; teaching</SectionTitle>
+    <ul class="rows rows--tight">
+      {cv.talks.map((a) => <li class="row"><span class="when label">{a.year}</span><p class="what">{a.what}</p></li>)}
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="service">
+    <SectionTitle n={13} id="service">community</SectionTitle>
+    <ul class="rows rows--tight">
+      {cv.service.map((a) => <li class="row"><span class="when label">{a.year}</span><p class="what">{a.what}</p></li>)}
+    </ul>
+  </section>
+</Base>

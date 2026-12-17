@@ -1,0 +1,24 @@
+---
+import type { Publication } from '../lib/cv';
+import { SELF } from '../lib/cv';
+
+interface Props { pub: Publication; showAuthors?: boolean }
+const { pub, showAuthors = true } = Astro.props;
+const href = pub.links?.arxiv ?? pub.links?.doi ?? pub.links?.pdf;
+const extra = Object.entries(pub.links ?? {}).filter(([, url]) => url);
+---
+<article class="pub">
+  {href ? <a class="title" href={href}>{pub.title}</a> : <span class="title">{pub.title}</span>}
+  {showAuthors && (
+    <p class="authors">
+      {pub.authors.map((a, i) => (
+        <>{i > 0 && ', '}{a === SELF ? <span class="me">{a}</span> : a}</>
+      ))}
+    </p>
+  )}
+  <div class="venue label">
+    <span>{pub.venue} {pub.year}</span>
+    {pub.note && <span>{pub.note}</span>}
+    {extra.map(([kind, url]) => <a href={url}>[{kind}]</a>)}
+  </div>
+</article>

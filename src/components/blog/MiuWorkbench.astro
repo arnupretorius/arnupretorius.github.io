@@ -1,0 +1,171 @@
+---
+// Interactive: build proofs in the MIU system by hand. The reader picks a
+// target, applies rules one step at a time, and can save any string they reach
+// as a lemma to jump back to later.
+import { RULES } from '../../scripts/miu';
+const targets = ['MUI', 'MUII', 'MUUI', 'MU'];
+---
+<figure class="widget miu">
+  <div class="miu-grid">
+    <div class="miu-main">
+      <div class="readout">
+        <span class="label">you have</span>
+        <output class="miu-string" data-current>MI</output>
+        <span class="label label--case" data-status aria-live="polite"></span>
+      </div>
+      <div>
+        <span class="label">next steps: pick one</span>
+        <div class="chips" data-moves role="group" aria-label="Possible next steps"></div>
+      </div>
+      <div>
+        <span class="label">your proof so far</span>
+        <ol class="miu-path" data-path></ol>
+        <div class="chips">
+          <button type="button" class="chip" data-undo>undo</button>
+          <button type="button" class="chip" data-restart>back to MI</button>
+          <button type="button" class="chip" data-save>save as a lemma</button>
+        </div>
+      </div>
+      <div data-lemma-box hidden>
+        <span class="label">your lemmas: jump straight there</span>
+        <div class="chips" data-lemmas></div>
+      </div>
+    </div>
+    <div class="miu-side">
+      <div>
+        <span class="label">target</span>
+        <div class="chips" role="group" aria-label="Choose a target">
+          {targets.map((t) => <button type="button" class="chip" data-target={t}>{t}</button>)}
+        </div>
+      </div>
+      <div>
+        <span class="label">the rules</span>
+        <ol class="miu-rules">
+          {RULES.map((r) => <li>{r}</li>)}
+        </ol>
+      </div>
+    </div>
+  </div>
+  <figcaption>
+    Start from MI and apply the rules to reach the target. Each word you reach is a theorem of
+    this little system, and the list of steps is its proof. Save useful words as lemmas: they
+    are places you can return to without walking there again.
+  </figcaption>
+</figure>
+
+<style>
+  .miu-grid { display: grid; grid-template-columns: 1fr 15rem; gap: 2rem; align-items: start; }
+  .miu-main, .miu-side { display: grid; gap: 1.25rem; align-content: start; }
+  .miu-string {
+    display: block;
+    font: var(--t-h2)/1.25 var(--pixel);
+    color: var(--fg);
+    word-break: break-all;
+    letter-spacing: 0.04em;
+  }
+  .miu-path {
+    list-style: none;
+    margin: 0.4rem 0 0.75rem;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    font: var(--t-label)/1.6 var(--pixel);
+    color: var(--muted);
+    word-break: break-all;
+  }
+  .miu-path :global(li + li) { margin: 0; }
+  .miu-path :global(li::marker) { content: none; }
+  .miu-path :global(li:not(:last-child)::after) { content: ' →'; color: var(--faint); }
+  .miu-path :global(.lemma) { color: var(--moss); }
+  .miu-rules { margin: 0.4rem 0 0; padding-left: 1.4rem; font-size: 1rem; line-height: 1.45; color: var(--muted); }
+  .miu-rules li + li { margin-top: 0.3rem; }
+  .miu :global(.chip.move) { text-transform: none; word-break: break-all; text-align: left; }
+  .miu :global(.chip.move .r) { color: var(--faint); margin-right: 0.35rem; }
+  .miu :global(.chip.hit) { color: var(--gold); border-color: var(--gold); }
+  @media (max-width: 52rem) { .miu-grid { grid-template-columns: 1fr; } .miu-side { order: -1; } }
+</style>
+
+<script>
+  import { AXIOM, moves } from '../../scripts/miu';
+
+  const MAX = 48; // longest string the workbench will show
+
+  for (const fig of document.querySelectorAll<HTMLElement>('.miu')) {
+    const current = fig.querySelector('[data-current]')!;
+    const status = fig.querySelector('[data-status]')!;
+    const movesBox = fig.querySelector('[data-moves]')!;
+    const pathBox = fig.querySelector('[data-path]')!;
+    const lemmaBox = fig.querySelector<HTMLElement>('[data-lemma-box]')!;
+    const lemmasEl = fig.querySelector('[data-lemmas]')!;
+    const targetChips = [...fig.querySelectorAll<HTMLButtonElement>('[data-target]')];
+
+    let target = 'MUI';
+    let path: string[] = [AXIOM];
+    let lemmaAt = -1; // index in `path` where a lemma was used
+    const lemmas = new Map<string, string[]>();
+
+    const render = () => {
+      const hadFocus = movesBox.contains(document.activeElement);
+      const s = path[path.length - 1];
+      current.textContent = s;
+      const steps = path.length - 1;
+      if (s === target) {
+        status.textContent = `proved ${target} in ${steps} step${steps === 1 ? '' : 's'}`;
+      } else if (target === 'MU') {
+        status.textContent = `${steps} step${steps === 1 ? '' : 's'} so far. Nobody has ever reached MU.`;
+      } else {
+        status.textContent = `${steps} step${steps === 1 ? '' : 's'} so far · target ${target}`;
+      }
+      // next steps
+      movesBox.innerHTML = '';
+      for (const m of moves(s)) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip move' + (m.to === target ? ' hit' : '');
+        const tooLong = m.to.length > MAX;
+        b.disabled = tooLong;
+        b.innerHTML = `<span class="r">rule ${m.rule}</span>${tooLong ? `${m.to.length} letters: too long to show` : m.to}`;
+        b.addEventListener('click', () => { path.push(m.to); render(); });
+        movesBox.append(b);
+      }
+      // proof so far
+      pathBox.innerHTML = '';
+      path.forEach((p, i) => {
+        const li = document.createElement('li');
+        li.textContent = p;
+        if (i === lemmaAt) li.className = 'lemma';
+        pathBox.append(li);
+      });
+      // lemmas
+      lemmaBox.hidden = lemmas.size === 0;
+      lemmasEl.innerHTML = '';
+      for (const [l, proof] of lemmas) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip move';
+        b.innerHTML = `<span class="r">${proof.length - 1} steps</span>${l}`;
+        b.addEventListener('click', () => { path = proof.slice(); lemmaAt = path.length - 1; render(); });
+        lemmasEl.append(b);
+      }
+      targetChips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.target === target)));
+      // the move buttons are rebuilt each step; keep keyboard users where they were
+      if (hadFocus) movesBox.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    };
+
+    fig.querySelector('[data-undo]')!.addEventListener('click', () => {
+      if (path.length > 1) path.pop();
+      if (lemmaAt >= path.length) lemmaAt = -1;
+      render();
+    });
+    fig.querySelector('[data-restart]')!.addEventListener('click', () => { path = [AXIOM]; lemmaAt = -1; render(); });
+    fig.querySelector('[data-save]')!.addEventListener('click', () => {
+      const s = path[path.length - 1];
+      if (s !== AXIOM && !lemmas.has(s)) lemmas.set(s, path.slice());
+      render();
+    });
+    targetChips.forEach((c) => c.addEventListener('click', () => { target = c.dataset.target!; render(); }));
+
+    render();
+  }
+</script>

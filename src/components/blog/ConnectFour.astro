@@ -1,0 +1,195 @@
+---
+// Interactive: play Connect Four against a Monte Carlo tree search, and set how
+// many games it may imagine before each move. The bars above the board show
+// where its imagined games went.
+const budgets = [10, 50, 250, 1000, 5000, 20000];
+---
+<figure class="widget c4" data-budgets={JSON.stringify(budgets)}>
+  <div class="c4-layout">
+    <div class="c4-board">
+      <canvas class="pixelated bars" width="84" height="18" aria-hidden="true"></canvas>
+      <div class="drops" role="group" aria-label="Drop a disc in a column">
+        {Array.from({ length: 7 }, (_, c) => <button type="button" data-col={c} aria-label={`Column ${c + 1}`}>▼</button>)}
+      </div>
+      <canvas class="pixelated board" width="84" height="72" role="img" aria-label="Connect Four board"></canvas>
+    </div>
+    <div class="widget-controls">
+      <div class="readout">
+        <span class="label">status</span>
+        <output class="big" data-status>your move</output>
+        <span class="label label--case" data-detail>you are gold; drop a disc in any column</span>
+      </div>
+      <div>
+        <span class="label">machine's thinking time</span>
+        <input type="range" min="0" max={budgets.length - 1} step="1" value="3" aria-label="Imagined games per move" />
+        <span class="label label--case" data-budget></span>
+      </div>
+      <div class="chips">
+        <button type="button" class="chip" data-new>new game</button>
+        <button type="button" class="chip" data-machine-first>let the machine start</button>
+      </div>
+    </div>
+  </div>
+  <figcaption>
+    The machine knows only the rules. Before each move it imagines games: it plays out random
+    continuations, spends more of its imagination on moves that keep winning, and then plays the
+    move it explored most. The bars show where its imagined games went. With 10 games per move
+    it is easy to beat; with 20,000 it is very hard.
+  </figcaption>
+</figure>
+
+<style>
+  .c4-layout { display: grid; grid-template-columns: auto 1fr; gap: 2rem; align-items: start; }
+  .c4-board { display: grid; gap: 4px; width: 336px; }
+  .c4 .bars { width: 336px; height: 72px; }
+  .c4 .board { width: 336px; height: 288px; cursor: pointer; }
+  .drops { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .drops button {
+    font: var(--t-label)/1 var(--pixel);
+    color: var(--muted);
+    background: none;
+    border: 0;
+    padding: 0.3rem 0;
+    cursor: pointer;
+  }
+  .drops button:hover, .drops button:focus-visible { color: var(--gold); }
+  .drops button:disabled { color: var(--faint); cursor: default; }
+  @media (max-width: 52rem) { .c4-layout { grid-template-columns: 1fr; } }
+  @media (max-width: 30rem) {
+    .c4-board { width: 252px; }
+    .c4 .bars { width: 252px; height: 54px; }
+    .c4 .board { width: 252px; height: 216px; }
+  }
+</style>
+
+<script>
+  import { newGame, play, think, legal, winningLine, COLS, ROWS, type Game } from '../../scripts/connect4';
+  import { palette, onThemeChange } from '../../scripts/sunflower';
+
+  const CELL = 12;
+  // a 10×10 pixel disc, as row widths
+  const DISC = [6, 8, 10, 10, 10, 10, 10, 10, 8, 6];
+  const fmt = (n: number) => n.toLocaleString('en-GB');
+
+  for (const fig of document.querySelectorAll<HTMLElement>('.c4')) {
+    const budgets = JSON.parse(fig.dataset.budgets!) as number[];
+    const board = fig.querySelector<HTMLCanvasElement>('canvas.board')!;
+    const bctx = board.getContext('2d')!;
+    const vctx = fig.querySelector<HTMLCanvasElement>('canvas.bars')!.getContext('2d')!;
+    const slider = fig.querySelector<HTMLInputElement>('input[type=range]')!;
+    const budgetOut = fig.querySelector('[data-budget]')!;
+    const status = fig.querySelector('[data-status]')!;
+    const detail = fig.querySelector('[data-detail]')!;
+    const drops = [...fig.querySelectorAll<HTMLButtonElement>('.drops button')];
+
+    let game: Game = newGame();
+    let machine: 1 | 2 = 2;
+    let visits: number[] = [];
+    let lastMachineMove = -1;
+    let busy = false;
+    let hover = -1;
+    let gameId = 0;
+    const columnAt = (clientX: number) => {
+      const r = board.getBoundingClientRect();
+      return Math.min(COLS - 1, Math.max(0, Math.floor(((clientX - r.left) / r.width) * COLS)));
+    };
+
+    const budget = () => budgets[Number(slider.value)];
+
+    const disc = (ctx: CanvasRenderingContext2D, x: number, y: number) =>
+      DISC.forEach((w, i) => ctx.fillRect(x + (10 - w) / 2, y + i, w, 1));
+
+    const draw = () => {
+      const col = palette();
+      bctx.fillStyle = col.faint;
+      bctx.fillRect(0, 0, COLS * CELL, ROWS * CELL);
+      const line = winningLine(game);
+      for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
+        const v = game.cells[c * ROWS + r];
+        const x = c * CELL + 1, y = (ROWS - 1 - r) * CELL + 1;
+        bctx.fillStyle = v === 0 ? (c === hover && !busy && !game.winner ? col.muted : col.bg) : v === machine ? col.moss : col.gold;
+        if (v === 0 && c === hover && !busy && !game.winner) bctx.globalAlpha = 0.35;
+        disc(bctx, x, y);
+        bctx.globalAlpha = 1;
+        if (line?.some(([lc, lr]) => lc === c && lr === r)) {
+          bctx.fillStyle = col.fg;
+          bctx.fillRect(x + 3, y + 3, 4, 4);
+        }
+      }
+      // where the machine looked
+      vctx.clearRect(0, 0, COLS * CELL, 18);
+      const total = visits.reduce((a, b) => a + b, 0);
+      visits.forEach((v, c) => {
+        if (!total) return;
+        const h = Math.max(v > 0 ? 1 : 0, Math.round((v / total) * 17));
+        vctx.fillStyle = c === lastMachineMove ? col.gold : col.moss;
+        vctx.fillRect(c * CELL + 2, 18 - h, CELL - 4, h);
+      });
+      const open = legal(game);
+      drops.forEach((b, c) => (b.disabled = busy || !!game.winner || game.turn === machine || !open.includes(c)));
+    };
+
+    const finish = () => {
+      if (game.winner === machine) { status.textContent = 'the machine wins'; detail.textContent = 'try giving it less time to think'; }
+      else if (game.winner === 3) { status.textContent = 'a draw'; detail.textContent = 'nobody found a way through'; }
+      else if (game.winner) { status.textContent = 'you win'; detail.textContent = 'now give it more time to think'; }
+    };
+
+    const machineMove = () => {
+      busy = true;
+      status.textContent = 'thinking…';
+      draw();
+      const id = gameId;
+      setTimeout(() => {
+        if (id !== gameId) return; // a new game started while we waited
+        const t = think(game, budget());
+        visits = t.visits;
+        lastMachineMove = t.move;
+        play(game, t.move);
+        busy = false;
+        status.textContent = 'your move';
+        detail.textContent = `it played column ${t.move + 1} after imagining ${fmt(t.games)} games`;
+        finish();
+        draw();
+      }, 40);
+    };
+
+    const human = (c: number) => {
+      if (busy || game.winner || game.turn === machine) return;
+      if (!play(game, c)) return;
+      finish();
+      draw();
+      if (!game.winner) machineMove();
+    };
+
+    const reset = (machineFirst: boolean) => {
+      gameId++;
+      busy = false;
+      game = newGame();
+      machine = machineFirst ? 1 : 2;
+      visits = [];
+      lastMachineMove = -1;
+      status.textContent = 'your move';
+      detail.textContent = 'you are gold; drop a disc in any column';
+      draw();
+      if (machineFirst) machineMove();
+    };
+
+    const showBudget = () => { budgetOut.textContent = `${fmt(budget())} imagined games per move`; };
+
+    board.addEventListener('click', (e) => human(columnAt(e.clientX)));
+    board.addEventListener('mousemove', (e) => {
+      const c = columnAt(e.clientX);
+      if (c !== hover) { hover = c; draw(); }
+    });
+    board.addEventListener('mouseleave', () => { hover = -1; draw(); });
+    drops.forEach((b, c) => b.addEventListener('click', () => human(c)));
+    slider.addEventListener('input', showBudget);
+    fig.querySelector('[data-new]')!.addEventListener('click', () => reset(false));
+    fig.querySelector('[data-machine-first]')!.addEventListener('click', () => reset(true));
+    onThemeChange(draw);
+
+    showBudget();
+    draw();
+  }
+</script>
