@@ -75,7 +75,7 @@ const presets = [
 
     const drawFlower = (upto = total) => {
       const col = palette();
-      drawSunflower(sf, N, { angle, c: C, upto, color: (_k, r, R) => (r < R * 0.62 ? col.gold : col.moss) });
+      drawSunflower(sf, N, { angle, c: C, upto, color: () => col.gold });
     };
 
     const drawBars = () => {

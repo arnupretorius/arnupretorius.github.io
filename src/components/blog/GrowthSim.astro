@@ -133,7 +133,7 @@
         // to keep a few hundred buds in view; angles are left untouched
         const pr = 3 + span * Math.sqrt(lr / L);
         const size = pr < span * 0.62 ? 1 : 2;
-        apex.fillStyle = i === r.length - 1 ? col.fg : pr < span * 0.62 ? col.gold : col.moss;
+        apex.fillStyle = i === r.length - 1 ? col.fg : col.gold;
         apex.fillRect(Math.round(mid + pr * Math.cos(a[i]) - size / 2), Math.round(mid + pr * Math.sin(a[i]) - size / 2), size, size);
       }
     };

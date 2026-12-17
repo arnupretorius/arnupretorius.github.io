@@ -63,7 +63,7 @@ const { kind, steps, labels = [], space } = Astro.props;
     const col = palette();
     ctx.clearRect(0, 0, S, S);
     if (kind === 'sunflower') {
-      drawSunflower(ctx, S, { angle: step as number, c: 1.1, hole: 2, color: (_k, r, R) => (r < R * 0.62 ? col.gold : col.moss) });
+      drawSunflower(ctx, S, { angle: step as number, c: 1.1, hole: 2, color: () => col.gold });
     } else if (kind === 'biomorph') {
       const body = develop(step as Genome);
       ctx.fillStyle = last ? col.gold : col.moss;

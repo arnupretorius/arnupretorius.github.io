@@ -100,7 +100,7 @@
       if (a !== undefined) {
         lctx.fillStyle = col.fg;
         lctx.fillRect(Math.min(W - 2, Math.floor(a)) - 1, y(fa! / best) - 3, 3, 3);
-        drawSunflower(sf, 73, { angle: a, c: 1.3, hole: 3, color: (_k, r, R) => (r < R * 0.62 ? col.gold : col.moss) });
+        drawSunflower(sf, 73, { angle: a, c: 1.3, hole: 3, color: () => col.gold });
       }
     };
 
