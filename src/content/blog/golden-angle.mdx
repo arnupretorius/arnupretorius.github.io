@@ -11,11 +11,11 @@ imageAlt: "137.5°, the angle that builds a sunflower, next to a pixel-art sunfl
 import AnglePlayground from '../../components/blog/AnglePlayground.astro';
 import SpacePath from '../../components/blog/SpacePath.astro';
 
-A sunflower packs its seeds almost perfectly. A large head can hold well over a thousand of them, evenly spaced from the centre to the rim, with no gaps and no crowded patches. It gets there by following one very specific rule: each new seed sits a fixed angle around from the one before, 137.5°, and a little further out. Change that angle by even half a degree and gaps open up; change it a little more and the seeds line up into straight spokes.
+A sunflower packs its seeds almost perfectly. A large head can hold well over a thousand of them, evenly spaced from the centre to the rim, with no gaps and no crowded patches. It gets there by following one very specific rule.
 
 ## What is the rule?
 
-The whole recipe fits in a sentence. Put down a seed, turn by a fixed angle, step a little further from the centre, put down the next seed, and repeat.
+Each new seed sits a fixed angle around from the one before, 137.5°, and a little further out. Change that angle by even half a degree and gaps open up; change it a little more and the seeds line up into straight spokes.
 
 The only subtle part is how far to step. If every seed is to get about the same amount of room, the area of the head has to grow in step with the number of seeds. Area grows with the square of the radius, so the radius should grow with the *square root* of the count. Seed number $k$ therefore sits at
 
