@@ -33,15 +33,16 @@
   --measure: 56rem;
   --gutter: clamp(1.25rem, 4vw, 2rem);
 
-  /* text sizes */
-  --t-body: 1.3125rem;  /* 21px serif */
-  --t-prose: 1.375rem;  /* 22px serif, blog posts */
-  --t-label: 15px;      /* pixel: dates, venues, captions */
-  --t-small: 21px;      /* pixel: link rows, button */
-  --t-ui: 24px;         /* pixel: nav, section titles, h3 */
-  --t-h2: 30px;
-  --t-h1: 48px;
-  --t-hero: 60.5px;
+  /* text sizes. rem values follow the root size set on html below
+     (14.5px at default browser settings); the pixel font is set in px */
+  --t-body: 1.3125rem;  /* ≈19px serif */
+  --t-prose: 1.375rem;  /* ≈20px serif, blog posts */
+  --t-label: 13.75px;   /* pixel: dates, venues, captions */
+  --t-small: 19.25px;   /* pixel: link rows, button */
+  --t-ui: 22px;         /* pixel: nav, section titles, h3 */
+  --t-h2: 27.5px;
+  --t-h1: 44px;
+  --t-hero: 55px;
 }
 
 @media (prefers-color-scheme: light) {
@@ -63,6 +64,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
+  /* scales every rem (text, column width, spacing) at once; a percentage
+     keeps respecting the visitor's own browser font-size setting */
+  font-size: 90.625%;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scrollbar-gutter: stable;
@@ -142,8 +146,8 @@ p { margin: 0 0 1em; text-wrap: pretty; }
 /* phones: slightly smaller pixel type so the header stays on one line */
 @media (max-width: 30rem) {
   :root {
-    --t-body: 1.25rem; --t-prose: 1.25rem; --t-label: 13.75px;
-    --t-small: 19.25px; --t-ui: 16.5px; --t-h2: 27.5px; --t-h1: 38.5px;
+    --t-body: 1.25rem; --t-prose: 1.25rem; --t-label: 12.375px;
+    --t-small: 17.875px; --t-ui: 16.5px; --t-h2: 24.75px; --t-h1: 35.75px;
   }
 }
 
