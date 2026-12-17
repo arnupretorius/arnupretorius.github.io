@@ -28,7 +28,7 @@ tagline: Deeply curious about learning, search and control.
 # shown on the home page and at the top of the PDF CV
 summary: >-
   I work on (reinforcement) learning and search, mostly on how agents learn to
-  act together and how to tell whether they really do.
+  act together and find solutions to new problems they haven't seen before.
 
 interests:
   - Multi-agent reinforcement learning
